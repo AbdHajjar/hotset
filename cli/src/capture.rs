@@ -32,7 +32,7 @@ pub struct Args {
     #[arg(long, conflicts_with = "sampled")]
     teacher_forced: bool,
     /// Decode tokens per prompt, generated or forced.
-    #[arg(long, default_value_t = 256)]
+    #[arg(long, value_name = "N", default_value_t = 256)]
     max_tokens: usize,
     /// Context length in tokens.
     #[arg(long, default_value_t = 4096)]
