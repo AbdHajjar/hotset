@@ -88,4 +88,8 @@ hardware, the model and the hotset version. Numbers without that are not merged.
 3. Commit, then tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 
 The `release` workflow checks that the tag matches both versions, publishes
-the crates to crates.io and the wheels and sdist to PyPI.
+the crates to crates.io and the wheels and sdist to PyPI, and creates a
+GitHub release from the changelog section. crates.io limits how many new
+crates can be published in a short time; if the `crates` job stops with
+status 429, rerun it after the time the error names. Versions already
+published are skipped.

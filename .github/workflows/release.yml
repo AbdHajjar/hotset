@@ -102,3 +102,17 @@ jobs:
       # Trusted publishing: PyPI accepts this workflow's OIDC token, no secret.
       - uses: pypa/gh-action-pypi-publish@release/v1
 
+  github:
+    needs: [crates, pypi]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      # The release notes are this version's CHANGELOG section.
+      - run: |
+          awk -v v="${GITHUB_REF_NAME#v}" 'index($0, "## [" v "]") == 1 {f=1; next} /^## \[/ || /^\[.*\]: / {f=0} f' CHANGELOG.md > notes.md
+          test -s notes.md
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}
