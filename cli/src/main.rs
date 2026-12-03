@@ -42,8 +42,10 @@ enum Command {
         /// pack already there is reused.
         #[arg(long)]
         dir: PathBuf,
-        /// Expert budget, e.g. `4G`; by default usable memory less the dense
-        /// weights and 1 GiB, at most every expert.
+        /// Expert budget, e.g. `4G`. By default none if the model fits in
+        /// usable memory with 1 GiB to spare (stock llama.cpp runs it as
+        /// fast), else usable memory less the dense weights, staging and
+        /// 1 GiB.
         #[arg(long, value_parser = sim::parse_bytes)]
         budget: Option<u64>,
     },

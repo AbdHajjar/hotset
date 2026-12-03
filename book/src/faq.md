@@ -15,7 +15,8 @@ When the whole model fits in RAM and the page cache may keep it there.
 Stock llama.cpp then serves every expert from memory, and hotset, which
 reads every miss from disk, is slower (about 4 to 5 tok/s against 8 to 9
 tok/s in the benchmarks). What hotset buys in that case is memory: about
-half the peak working set.
+half the peak working set. `hotset auto` checks this and prints the stock
+command when the model fits.
 
 Dense models gain nothing; there are no experts to place.
 

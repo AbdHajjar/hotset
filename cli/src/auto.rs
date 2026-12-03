@@ -30,7 +30,26 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
         .with_context(|| format!("reading {}", args.model.display()))?;
     let budget = match args.budget {
         Some(b) => b,
-        None => budget(&layout, hotset_hw::usable_memory()?)?,
+        None => {
+            let usable = hotset_hw::usable_memory()?;
+            let model = layout.dense_bytes + layout.expert_bytes();
+            // Pinned slots are anonymous memory the kernel cannot reclaim, so
+            // a model that fits runs no slower without a plan: all-expert
+            // plans measured slower than stock llama.cpp near the limit.
+            if model + HEADROOM <= usable {
+                println!(
+                    "{} of weights fit in {} of usable memory; no plan needed",
+                    bytes(model),
+                    bytes(usable)
+                );
+                println!(
+                    "run: hotset-generate -m {} -p \"Your prompt\"",
+                    args.model.display()
+                );
+                return Ok(());
+            }
+            budget(&layout, usable)?
+        }
     };
     println!("expert budget {}", bytes(budget));
 
@@ -91,18 +110,32 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// The largest expert budget that leaves the dense weights and
-/// [`HEADROOM`] of `usable` bytes, at most every expert.
+/// The largest expert budget that leaves the dense weights, the runtime's
+/// staging and [`HEADROOM`] of `usable` bytes.
 fn budget(layout: &ModelLayout, usable: u64) -> anyhow::Result<u64> {
-    let spare = usable.saturating_sub(layout.dense_bytes + HEADROOM);
+    let staging = staging_bytes(layout);
+    let spare = usable.saturating_sub(layout.dense_bytes + staging + HEADROOM);
     if spare == 0 {
         bail!(
-            "{} of usable memory leaves nothing for experts beside {} of dense weights; pass --budget",
+            "{} of usable memory leaves nothing for experts beside {} of dense weights and {} of staging; pass --budget",
             bytes(usable),
-            bytes(layout.dense_bytes)
+            bytes(layout.dense_bytes),
+            bytes(staging)
         );
     }
-    Ok(spare.min(layout.expert_bytes()))
+    Ok(spare)
+}
+
+/// Bytes of the staging units the runtime keeps per layer: the model's
+/// widest top-k, as `Runtime::open_model` configures it.
+fn staging_bytes(layout: &ModelLayout) -> u64 {
+    let k = layout
+        .moe_layers
+        .iter()
+        .map(|l| u64::from(l.top_k))
+        .max()
+        .unwrap_or(0);
+    layout.moe_layers.iter().map(|l| k * l.expert_bytes()).sum()
 }
 
 fn pack_path(model: &Path, dir: &Path) -> PathBuf {

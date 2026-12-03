@@ -16,7 +16,7 @@ Options:
       --trace <TRACE>    `.hst` routing trace of prompts like yours
       --every <EVERY>    Hold out every n-th sequence of each domain to check the plan [default: 5]
       --dir <DIR>        Directory on the drive that will hold the pack; a `hw.toml` or pack already there is reused
-      --budget <BUDGET>  Expert budget, e.g. `4G`; by default usable memory less the dense weights and 1 GiB, at most every expert
+      --budget <BUDGET>  Expert budget, e.g. `4G`. By default none if the model fits in usable memory with 1 GiB to spare (stock llama.cpp runs it as fast), else usable memory less the dense weights, staging and 1 GiB
   -h, --help             Print help
 ```
 

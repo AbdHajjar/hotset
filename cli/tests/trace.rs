@@ -388,18 +388,24 @@ fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
         "--pack".as_ref(),
         pack.as_os_str(),
     ]));
-    // Without --budget every expert of this small model fits, and a second
-    // run keeps the pack it wrote.
+    // A second run keeps the pack it wrote.
     let written = fs::metadata(&pack).unwrap().modified().unwrap();
-    let report = auto(&[]);
+    let report = auto(&["--budget".as_ref(), budget.as_ref()]);
     assert!(
         report.contains(&format!("using {}", pack.display())),
         "{report}"
     );
     assert_eq!(fs::metadata(&pack).unwrap().modified().unwrap(), written);
-    assert_eq!(
-        plan_budget(&report),
-        ModelLayout::open(&model).unwrap().expert_bytes()
+    // Without --budget this small model fits in memory and needs no plan.
+    let report = auto(&[]);
+    assert!(report.contains("no plan needed"), "{report}");
+    assert!(
+        report
+            .lines()
+            .last()
+            .unwrap()
+            .ends_with("-p \"Your prompt\""),
+        "{report}"
     );
     fs::remove_dir_all(dir).unwrap();
 }
