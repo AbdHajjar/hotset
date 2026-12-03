@@ -310,6 +310,7 @@ fn simulate_with_a_profile_reports_speed_against_the_bound_until_calibrated() {
         "1000".as_ref(),
     ]));
     assert!(out.starts_with("tier `ram` computes "), "{out}");
+    assert!(out.contains("dropped 1 calibration run "), "{out}");
     let profile = fs::read_to_string(&hw).unwrap();
     let gbps: f64 = profile
         .lines()
@@ -317,7 +318,7 @@ fn simulate_with_a_profile_reports_speed_against_the_bound_until_calibrated() {
         .unwrap()
         .parse()
         .unwrap();
-    assert!(profile.contains("[[calibration]]"), "{profile}");
+    assert!(!profile.contains("[[calibration]]"), "{profile}");
     let json: serde_json::Value =
         serde_json::from_str(&ok(&simulate(&["--slow", "ssd", "--json"]))).unwrap();
     assert!((dense(&json) / before - 10.0 / gbps).abs() < 1e-9, "{gbps}");

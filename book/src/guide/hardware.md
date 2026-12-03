@@ -90,13 +90,16 @@ hotset calibrate hw.toml --model model.gguf --measured 6.59
 
 This writes `compute_gbps` to the first tier (`--tier` names another): the
 weight bytes one decode token computes through, times the measured tokens
-per second. The rate depends on the engine, its thread count and the
-model's quantization, so calibrate with the model you plan for.
+per second, and drops the runs recorded with `--predicted` before, which
+measured predictions made without the rate. The rate depends on the
+engine, its thread count and the model's quantization, so calibrate with
+the model you plan for.
 
 To see how far predictions still are from real runs, record them:
 
 ```sh
-hotset calibrate hw.toml --predicted 5.25 --measured 5.59     --note "hotset-generate, llama.cpp d8123504, -t 16 -n 128"
+hotset calibrate hw.toml --predicted 5.25 --measured 5.59 \
+    --note "hotset-generate, llama.cpp d8123504, -t 16 -n 128"
 ```
 
 `calibrate` appends the run to the profile. From then on, every prediction

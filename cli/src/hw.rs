@@ -61,6 +61,15 @@ pub fn compute(path: &Path, model: &Path, tier: Option<&str>, measured: f64) -> 
         t.name,
         bytes(model.decode_bytes())
     );
+    // Earlier runs measured predictions made without this rate; their ratios
+    // would scale the new predictions a second time.
+    let dropped = std::mem::take(&mut profile.calibrations).len();
+    if dropped > 0 {
+        println!(
+            "dropped {dropped} calibration run{} recorded against the old rate",
+            if dropped == 1 { "" } else { "s" }
+        );
+    }
     profile.save(path)?;
     println!("wrote {}", path.display());
     Ok(())
