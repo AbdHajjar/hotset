@@ -11,6 +11,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `hotset auto` probes, splits a trace, plans a budget that fits the
   memory available, evolves the plan and writes the pack in one command,
   then prints the `hotset-generate` command that runs it.
+- Releases attach prebuilt `hotset` binaries for Linux, macOS and Windows;
+  `cargo binstall hotset` installs them.
 - Hardware tiers take an optional `compute_gbps`, the weight bytes per
   second the engine computes through; the simulator uses it instead of the
   read bandwidth for compute terms. `hotset calibrate --model` sets it from

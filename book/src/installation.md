@@ -5,11 +5,23 @@ Continuous integration builds and tests hotset on Linux and Windows
 
 ## Command-line tool
 
+Every [release](https://github.com/AbdHajjar/hotset/releases) attaches
+prebuilt `hotset` binaries for Linux (x86-64 and ARM64, statically
+linked), macOS (ARM64 and x86-64) and Windows (x86-64). Download the
+archive for your platform and put `hotset` on your `PATH`, or let
+[cargo-binstall](https://github.com/cargo-bins/cargo-binstall) do it:
+
+```sh
+cargo binstall hotset
+```
+
+To build from source instead:
+
 ```sh
 cargo install hotset
 ```
 
-This installs `hotset` with every command except `capture`. To record
+Either way you get `hotset` with every command except `capture`. To record
 routing traces with llama.cpp, enable the `capture` feature. It compiles
 llama.cpp from source and needs CMake, a C++ compiler and libclang (set
 `LIBCLANG_PATH` if bindgen does not find it). Build with the host's CPU

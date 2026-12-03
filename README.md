@@ -51,7 +51,8 @@ commands, versions and all measurements: [Benchmarks](https://abdhajjar.github.i
 ## Install
 
 ```sh
-cargo install hotset                     # command-line tool
+cargo binstall hotset                    # command-line tool, prebuilt
+cargo install hotset                     # or built from source
 pip install hotset                       # simulator and planner from Python
 ```
 

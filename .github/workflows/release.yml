@@ -88,6 +88,39 @@ jobs:
           name: sdist
           path: bindings/python/dist
 
+  binaries:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-latest, target: x86_64-apple-darwin }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install && rustup target add ${{ matrix.target }}
+      # musl links statically, so the Linux binaries run on any distribution.
+      - if: contains(matrix.target, 'musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: cargo build --release --locked -p hotset --target ${{ matrix.target }}
+      # The archive layout is the one [package.metadata.binstall] in
+      # cli/Cargo.toml describes.
+      - shell: bash
+        run: |
+          name=hotset-${{ matrix.target }}
+          mkdir "$name"
+          cp target/${{ matrix.target }}/release/hotset* README.md LICENSE-APACHE LICENSE-MIT "$name"/
+          rm -f "$name"/hotset.d "$name"/hotset.pdb
+          if [ "$RUNNER_OS" = Windows ]; then 7z a "$name.zip" "$name"; else tar -czf "$name.tar.gz" "$name"; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: binary-${{ matrix.target }}
+          path: hotset-${{ matrix.target }}.*
+
   pypi:
     needs: [wheels, sdist]
     runs-on: ubuntu-latest
@@ -103,16 +136,21 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
 
   github:
-    needs: [crates, pypi]
+    needs: [crates, pypi, binaries]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: binary-*
+          path: binaries
+          merge-multiple: true
       # The release notes are this version's CHANGELOG section.
       - run: |
           awk -v v="${GITHUB_REF_NAME#v}" 'index($0, "## [" v "]") == 1 {f=1; next} /^## \[/ || /^\[.*\]: / {f=0} f' CHANGELOG.md > notes.md
           test -s notes.md
-          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md binaries/*
         env:
           GH_TOKEN: ${{ github.token }}
