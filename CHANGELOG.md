@@ -6,6 +6,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-04
+
+### Fixed
+
+- The release workflow publishes the Python package and the GitHub
+  release again. It handed the new binary archives to the PyPI upload,
+  which rejected them, so 0.2.0 reached crates.io only.
+
 ## [0.2.0] - 2026-12-04
 
 ### Added
@@ -233,7 +241,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Release workflow: on a `v*` tag it publishes the crates to crates.io and
   wheels for Linux, macOS and Windows plus an sdist to PyPI.
 
-[Unreleased]: https://github.com/AbdHajjar/hotset/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/AbdHajjar/hotset/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/AbdHajjar/hotset/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/AbdHajjar/hotset/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/AbdHajjar/hotset/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/AbdHajjar/hotset/releases/tag/v0.1.0
