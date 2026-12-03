@@ -121,7 +121,7 @@ fn budget(layout: &ModelLayout, usable: u64) -> anyhow::Result<u64> {
     let spare = usable.saturating_sub(layout.dense_bytes + staging + HEADROOM);
     if spare == 0 {
         bail!(
-            "{} of usable memory leaves nothing for experts beside {} of dense weights and {} of staging; pass --budget",
+            "{} of memory leaves nothing for experts beside {} of dense weights and {} of staging; pass --budget or a larger --memory",
             bytes(usable),
             bytes(layout.dense_bytes),
             bytes(staging)
