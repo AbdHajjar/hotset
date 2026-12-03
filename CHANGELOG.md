@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
 ### Added
 
 - `hotset auto` probes, splits a trace, plans a budget that fits the
@@ -231,6 +233,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Release workflow: on a `v*` tag it publishes the crates to crates.io and
   wheels for Linux, macOS and Windows plus an sdist to PyPI.
 
-[Unreleased]: https://github.com/AbdHajjar/hotset/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/AbdHajjar/hotset/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/AbdHajjar/hotset/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/AbdHajjar/hotset/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/AbdHajjar/hotset/releases/tag/v0.1.0
