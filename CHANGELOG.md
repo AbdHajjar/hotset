@@ -13,7 +13,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   then prints the `hotset-generate` command that runs it. When the whole
   model fits with 1 GiB to spare it plans nothing and prints the stock
   command: plans that pin every expert measured slower than stock
-  llama.cpp near the memory limit.
+  llama.cpp near the memory limit. `--memory` plans for a container
+  limit or another machine instead of the memory usable now.
 - Releases attach prebuilt `hotset` binaries for Linux, macOS and Windows;
   `cargo binstall hotset` installs them.
 - Hardware tiers take an optional `compute_gbps`, the weight bytes per

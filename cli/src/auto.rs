@@ -18,6 +18,7 @@ pub struct Args<'a> {
     pub every: u32,
     pub dir: &'a Path,
     pub budget: Option<u64>,
+    pub memory: Option<u64>,
 }
 
 /// Probes, plans and packs for `model` in `dir`, reusing a profile and a
@@ -31,7 +32,10 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
     let budget = match args.budget {
         Some(b) => b,
         None => {
-            let usable = hotset_hw::usable_memory()?;
+            let usable = match args.memory {
+                Some(m) => m,
+                None => hotset_hw::usable_memory()?,
+            };
             let model = layout.dense_bytes + layout.expert_bytes();
             // Pinned slots are anonymous memory the kernel cannot reclaim, so
             // a model that fits runs no slower without a plan: all-expert

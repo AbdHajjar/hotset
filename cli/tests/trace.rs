@@ -397,7 +397,7 @@ fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
     );
     assert_eq!(fs::metadata(&pack).unwrap().modified().unwrap(), written);
     // Without --budget this small model fits in memory and needs no plan.
-    let report = auto(&[]);
+    let report = auto(&["--memory".as_ref(), "2G".as_ref()]);
     assert!(report.contains("no plan needed"), "{report}");
     assert!(
         report

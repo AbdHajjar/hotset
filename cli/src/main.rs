@@ -48,6 +48,10 @@ enum Command {
         /// 1 GiB.
         #[arg(long, value_parser = sim::parse_bytes)]
         budget: Option<u64>,
+        /// Memory the model will run in, e.g. a container limit of `6G`;
+        /// by default the memory usable now on this machine.
+        #[arg(long, value_parser = sim::parse_bytes)]
+        memory: Option<u64>,
     },
     /// Show the expert layout, sizes and size classes of a GGUF model.
     Inspect {
@@ -351,12 +355,14 @@ fn main() -> ExitCode {
             every,
             dir,
             budget,
+            memory,
         } => auto::run(&auto::Args {
             model: &model,
             trace: &trace,
             every,
             dir: &dir,
             budget,
+            memory,
         }),
         Command::Inspect {
             model,

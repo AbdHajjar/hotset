@@ -16,6 +16,7 @@ that fits the memory available now, evolves the plan, writes the pack and
 prints the `hotset-generate` command that runs it. If the whole model fits
 in memory with 1 GiB to spare, it plans nothing and prints the stock
 command instead: a model that fits runs as fast without hotset. Pass
+`--memory 6G` to plan for a container limit or another machine, or
 `--budget` to choose the budget yourself. The steps below show what it
 does.
 
