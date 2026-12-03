@@ -316,6 +316,9 @@ impl Model {
         let raw = unsafe {
             let mut params = sys::llama_model_default_params();
             params.n_gpu_layers = 0;
+            // Repacked weights are an anonymous copy of the model (21 GB for
+            // Mixtral Q4_K_M); hotset-generate does not repack either.
+            params.use_extra_bufts = false;
             sys::llama_model_load_from_file(c_path.as_ptr(), params)
         };
         let raw = NonNull::new(raw)

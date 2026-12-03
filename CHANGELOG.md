@@ -21,6 +21,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   read bandwidth for compute terms. `hotset calibrate --model` sets it from
   a measured decode speed.
 
+### Fixed
+
+- `hotset capture` loads models without llama.cpp's repacked weight
+  buffers, which copied every repackable tensor into memory and failed on
+  Mixtral 8x7B Q4_K_M; `hotset-generate` loads the same way.
+
 ## [0.1.1] - 2026-12-03
 
 ### Changed
