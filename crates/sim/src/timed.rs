@@ -6,7 +6,8 @@
 //! then read like hits. Under bypass, misses are computed in the slow tier
 //! while admissions are copied in alongside; the step takes as long as the
 //! slower of the two. Every micro-batch also reads the dense weights from
-//! the fast tier once.
+//! the fast tier once. A tier that computes on its weights does so at its
+//! `compute_gbps` when the profile has one, else at its read bandwidth.
 
 use hotset_hw::{Link, Profile, Tier};
 use hotset_model::ModelLayout;
@@ -18,7 +19,8 @@ use crate::{Error, Policy, Replay, Semantics};
 /// link between them.
 #[derive(Debug, Clone, Copy)]
 pub struct Tiers<'a> {
-    /// Holds the dense weights and the expert budget; needs `read_gbps`.
+    /// Holds the dense weights and the expert budget; needs `read_gbps` or
+    /// `compute_gbps`.
     pub fast: &'a Tier,
     /// Holds every expert.
     pub slow: &'a Tier,
@@ -104,14 +106,14 @@ impl<'a> Rates<'a> {
             )));
         }
         let (fast, slow) = (tiers.fast, tiers.slow);
-        let Some(fast_gbps) = fast.read_gbps else {
+        let Some(fast_gbps) = fast.compute_rate() else {
             return Err(Error::Hardware(format!(
-                "the fast tier `{}` computes experts and needs read_gbps",
+                "the fast tier `{}` computes experts and needs read_gbps or compute_gbps",
                 fast.name
             )));
         };
         let mut speeds = std::iter::once(fast_gbps)
-            .chain(slow.read_gbps)
+            .chain(slow.compute_rate())
             .chain(slow.curve.iter().map(|p| p.gbps))
             .chain(tiers.link.map(|l| l.gbps));
         let latency = slow.latency_us.unwrap_or(0.0);
@@ -163,7 +165,7 @@ impl<'a> Rates<'a> {
         #[expect(clippy::cast_precision_loss, reason = "a byte count")]
         Ok(Self {
             fast: fast_gbps * 1e9,
-            slow: slow.read_gbps.map(|g| g * 1e9),
+            slow: slow.compute_rate().map(|g| g * 1e9),
             link: tiers.link.map(|l| l.gbps * 1e9),
             latency: latency * 1e-6,
             source: slow,
@@ -194,7 +196,8 @@ impl Replay {
     /// Replays every pool under `policy` and predicts the decode time.
     ///
     /// Trace layer `l` is `model.moe_layers[l]`. Bypass needs `read_gbps`
-    /// on the slow tier, the speed at which experts are computed there.
+    /// or `compute_gbps` on the slow tier, the speed at which experts are
+    /// computed there.
     #[expect(clippy::cast_precision_loss, reason = "byte counts")]
     pub fn timed(
         &self,
@@ -208,7 +211,7 @@ impl Replay {
             Semantics::Fetch => None,
             Semantics::Bypass => Some(rates.slow.ok_or_else(|| {
                 Error::Hardware(format!(
-                    "the slow tier `{}` has no read_gbps, so experts cannot be computed \
+                    "the slow tier `{}` has no read_gbps or compute_gbps, so experts cannot be computed \
                      there; use fetch",
                     tiers.slow.name
                 ))

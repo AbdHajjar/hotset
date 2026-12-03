@@ -18,6 +18,7 @@ fn example() -> Profile {
                 name: "vram".into(),
                 capacity_bytes: 8 << 30,
                 read_gbps: Some(400.0),
+                compute_gbps: None,
                 curve: vec![],
                 latency_us: None,
                 source: Source::Datasheet,
@@ -26,6 +27,7 @@ fn example() -> Profile {
                 name: "ssd".into(),
                 capacity_bytes: 1 << 40,
                 read_gbps: Some(6.0),
+                compute_gbps: None,
                 curve: vec![
                     CurvePoint {
                         block: 256 << 10,
@@ -177,10 +179,13 @@ fn efficiency_is_the_geometric_mean_with_its_range() {
 fn invalid_profiles_are_refused_with_the_reason() {
     type Spoil = fn(&mut Profile);
     let dir = scratch("invalid");
-    let cases: [(&str, Spoil); 5] = [
+    let cases: [(&str, Spoil); 6] = [
         ("listed twice", |p| p.tiers[1].name = "vram".into()),
         ("no tier `ram`", |p| p.links[0].from = "ram".into()),
         ("positive number", |p| p.tiers[0].read_gbps = Some(f64::NAN)),
+        ("compute_gbps of tier `vram`", |p| {
+            p.tiers[0].compute_gbps = Some(0.0);
+        }),
         ("needs read_gbps or a curve", |p| {
             p.tiers[0].read_gbps = None;
         }),

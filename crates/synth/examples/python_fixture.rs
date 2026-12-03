@@ -53,6 +53,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         name: name.into(),
         capacity_bytes: 1 << 40,
         read_gbps: Some(gbps),
+        compute_gbps: None,
         curve: Vec::new(),
         latency_us: None,
         source: Source::User,

@@ -367,6 +367,7 @@ fn a_profile_must_describe_the_disk_the_pack_lives_on() {
         name: name.into(),
         capacity_bytes: 1 << 40,
         read_gbps: Some(5.0),
+        compute_gbps: None,
         curve: Vec::new(),
         latency_us: None,
         source: Source::User,

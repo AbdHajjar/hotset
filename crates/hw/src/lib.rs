@@ -95,6 +95,10 @@ pub struct Tier {
     /// Read bandwidth of the device computing on this tier, in GB/s.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub read_gbps: Option<f64>,
+    /// Weight bytes per second the engine computes through on this tier,
+    /// in GB/s; replaces `read_gbps` in compute terms when set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub compute_gbps: Option<f64>,
     /// Read throughput by request size and queue depth, for block devices.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub curve: Vec<CurvePoint>,
@@ -319,6 +323,9 @@ impl Profile {
             if let Some(x) = t.read_gbps {
                 positive(format!("read_gbps of tier `{}`", t.name), x)?;
             }
+            if let Some(x) = t.compute_gbps {
+                positive(format!("compute_gbps of tier `{}`", t.name), x)?;
+            }
             for p in &t.curve {
                 positive(format!("curve gbps of tier `{}`", t.name), p.gbps)?;
                 if p.block == 0 || p.qd == 0 {
@@ -406,6 +413,12 @@ impl Tier {
         } else {
             None
         }
+    }
+
+    /// Weight bytes per second, in GB/s, the engine computes through on
+    /// this tier: `compute_gbps`, else `read_gbps`.
+    pub fn compute_rate(&self) -> Option<f64> {
+        self.compute_gbps.or(self.read_gbps)
     }
 
     /// Highest read throughput in GB/s the tier reaches.

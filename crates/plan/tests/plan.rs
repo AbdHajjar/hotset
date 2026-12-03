@@ -77,6 +77,7 @@ fn tier(name: &str, gbps: f64) -> Tier {
         name: name.into(),
         capacity_bytes: 1 << 50,
         read_gbps: Some(gbps),
+        compute_gbps: None,
         curve: Vec::new(),
         latency_us: None,
         source: Source::User,
@@ -276,6 +277,7 @@ fn over_ssd() -> Profile {
     let mut profile = profile(&[]);
     profile.tiers[1] = Tier {
         read_gbps: None,
+        compute_gbps: None,
         curve: vec![CurvePoint {
             block: GB,
             qd: 1,

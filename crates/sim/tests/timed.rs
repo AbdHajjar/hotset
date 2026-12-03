@@ -30,6 +30,7 @@ fn tier(name: &str, read_gbps: Option<f64>, latency_us: Option<f64>) -> Tier {
         name: name.into(),
         capacity_bytes: 1 << 50,
         read_gbps,
+        compute_gbps: None,
         curve: Vec::new(),
         latency_us,
         source: Source::User,
@@ -83,6 +84,28 @@ fn fetch_copies_every_miss_before_reading_it() {
     assert!(close(t.slow, 0.0), "{t:?}");
     assert!(close(t.seconds, 0.3 + 0.3 + 3.0003), "{t:?}");
     assert!(close(t.tokens_per_second(), 3.0 / 3.6003), "{t:?}");
+}
+
+#[test]
+fn a_compute_rate_replaces_the_read_bandwidth_in_compute_terms() {
+    // Same run as above, but the fast tier computes at 5 GB/s: dense and
+    // expert reads take twice as long, copies are unchanged.
+    let fast = Tier {
+        compute_gbps: Some(5.0),
+        ..tier("fast", Some(10.0), None)
+    };
+    let (slow, link) = (tier("slow", Some(2.0), Some(100.0)), link(1.0));
+    let tiers = Tiers {
+        fast: &fast,
+        slow: &slow,
+        link: Some(&link),
+    };
+    let t = one_slot(&[0, 1, 0])
+        .timed(Policy::Lru, Semantics::Fetch, &model(4, GB, GB), &tiers)
+        .unwrap();
+    assert!(close(t.dense, 0.6), "{t:?}");
+    assert!(close(t.fast, 0.6), "{t:?}");
+    assert!(close(t.seconds, 0.6 + 0.6 + 3.0003), "{t:?}");
 }
 
 #[test]

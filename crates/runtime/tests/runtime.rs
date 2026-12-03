@@ -317,6 +317,7 @@ fn fastest_picks_the_quickest_usable_backend_with_a_curve() {
         name: "disk".into(),
         capacity_bytes: 1 << 40,
         read_gbps: None,
+        compute_gbps: None,
         curve,
         latency_us: None,
         source: Source::User,
