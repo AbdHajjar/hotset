@@ -4,6 +4,22 @@ This page is the `--help` output of every `hotset` command. Sizes such as
 `--budget` accept `K`, `M` and `G` suffixes (powers of 1024) or plain bytes.
 Most reporting commands take `--json` for machine-readable output.
 
+## `hotset auto`
+
+```text
+Probe the drive, plan an expert cache for the memory this machine can spare and write the pack, all into one directory
+
+Usage: hotset auto [OPTIONS] --model <MODEL> --trace <TRACE> --dir <DIR>
+
+Options:
+      --model <MODEL>    GGUF model; for split models, the `*-00001-of-*.gguf` file
+      --trace <TRACE>    `.hst` routing trace of prompts like yours
+      --every <EVERY>    Hold out every n-th sequence of each domain to check the plan [default: 5]
+      --dir <DIR>        Directory on the drive that will hold the pack; a `hw.toml` or pack already there is reused
+      --budget <BUDGET>  Expert budget, e.g. `4G`; by default usable memory less the dense weights and 1 GiB, at most every expert
+  -h, --help             Print help
+```
+
 ## `hotset inspect`
 
 ```text

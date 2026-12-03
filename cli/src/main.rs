@@ -1,5 +1,6 @@
 //! The `hotset` command-line tool.
 
+mod auto;
 #[cfg(feature = "capture")]
 mod capture;
 mod hw;
@@ -25,6 +26,27 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Probe the drive, plan an expert cache for the memory this machine
+    /// can spare and write the pack, all into one directory.
+    Auto {
+        /// GGUF model; for split models, the `*-00001-of-*.gguf` file.
+        #[arg(long)]
+        model: PathBuf,
+        /// `.hst` routing trace of prompts like yours.
+        #[arg(long)]
+        trace: PathBuf,
+        /// Hold out every n-th sequence of each domain to check the plan.
+        #[arg(long, default_value_t = 5)]
+        every: u32,
+        /// Directory on the drive that will hold the pack; a `hw.toml` or
+        /// pack already there is reused.
+        #[arg(long)]
+        dir: PathBuf,
+        /// Expert budget, e.g. `4G`; by default usable memory less the dense
+        /// weights and 1 GiB, at most every expert.
+        #[arg(long, value_parser = sim::parse_bytes)]
+        budget: Option<u64>,
+    },
     /// Show the expert layout, sizes and size classes of a GGUF model.
     Inspect {
         /// GGUF file; for split models, the `*-00001-of-*.gguf` file.
@@ -321,6 +343,19 @@ enum Command {
 
 fn main() -> ExitCode {
     let result = match Cli::parse().command {
+        Command::Auto {
+            model,
+            trace,
+            every,
+            dir,
+            budget,
+        } => auto::run(&auto::Args {
+            model: &model,
+            trace: &trace,
+            every,
+            dir: &dir,
+            budget,
+        }),
         Command::Inspect {
             model,
             json,

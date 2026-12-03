@@ -5,6 +5,17 @@ keeping the experts your workload uses within a fixed memory budget. It
 needs `hotset` built with the `capture` feature and `hotset-generate`; see
 [Installation](installation.md).
 
+Steps 2 to 4 also run as one command once you have a trace:
+
+```sh
+hotset auto --model model.gguf --trace own.hst --dir /mnt/nvme/hotset
+```
+
+`auto` probes the drive holding `--dir`, splits the trace, plans a budget
+that fits the memory available now, evolves the plan, writes the pack and
+prints the `hotset-generate` command that runs it. Pass `--budget` to
+choose the budget yourself. The steps below show what it does.
+
 ## 1. Record how the model routes
 
 Write a few dozen prompts like the ones you will run, one JSON object per

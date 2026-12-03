@@ -85,7 +85,10 @@ hotset-generate -m model.gguf -p "Your prompt" -n 256 \
 
 Each planning step prints the predicted hit rate and decode speed on the
 held-out prompts, next to a baseline that spends the same budget on whole
-blocks. The [quick start](https://abdhajjar.github.io/hotset/quickstart.html)
+blocks. Steps 2 to 4 also run as one command, `hotset auto --model
+model.gguf --trace own.hst --dir /mnt/nvme/hotset`, which sizes the budget
+from the memory available and prints the `hotset-generate` command. The
+[quick start](https://abdhajjar.github.io/hotset/quickstart.html)
 explains each step and how to choose a budget.
 
 ## How it works

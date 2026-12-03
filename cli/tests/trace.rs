@@ -335,6 +335,76 @@ fn simulate_with_a_profile_reports_speed_against_the_bound_until_calibrated() {
 }
 
 #[test]
+fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
+    let (dir, model, _) = fixture("auto");
+    ok(&import_jsonl(&dir, &model));
+    let out = dir.join("out");
+    fs::create_dir_all(&out).unwrap();
+    // A profile already in the directory spares the 1 GiB probe.
+    fs::write(
+        out.join("hw.toml"),
+        "[[tier]]\nname = \"ram\"\ncapacity_bytes = 10000000\nread_gbps = 10.0\nsource = \"user\"\n\n\
+         [[tier]]\nname = \"ssd\"\ncapacity_bytes = 10000000\nread_gbps = 1.0\nlatency_us = 50.0\nsource = \"user\"\n\n\
+         [system]\nunified_memory = false\ncpu_isa = []\ncores = 1\n",
+    )
+    .unwrap();
+    let bank = 8 * ModelLayout::open(&model).unwrap().moe_layers[0].expert_bytes();
+    let budget = (bank / 2).to_string();
+    let trace = dir.join("trace.hst");
+    let auto = |extra: &[&OsStr]| {
+        let mut args: Vec<&OsStr> = vec![
+            "auto".as_ref(),
+            "--model".as_ref(),
+            model.as_os_str(),
+            "--trace".as_ref(),
+            trace.as_os_str(),
+            "--every".as_ref(),
+            "2".as_ref(),
+            "--dir".as_ref(),
+            out.as_os_str(),
+        ];
+        args.extend_from_slice(extra);
+        ok(&hotset(&args))
+    };
+    let plan_budget = |report: &str| {
+        let run = report.lines().last().unwrap();
+        assert!(run.starts_with("run: hotset-generate -m "), "{report}");
+        let plan = run.split(" --plan ").nth(1).unwrap();
+        let plan = plan.split(" --hw ").next().unwrap();
+        let plan: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(plan).unwrap()).unwrap();
+        assert_eq!(plan["semantics"], "fetch");
+        plan["budget"].as_u64().unwrap()
+    };
+
+    let report = auto(&["--budget".as_ref(), budget.as_ref()]);
+    assert!(report.contains("using "), "{report}");
+    assert_eq!(plan_budget(&report).to_string(), budget);
+    let pack = out.join("model.hspack");
+    ok(&hotset(&[
+        "verify-pack".as_ref(),
+        "--model".as_ref(),
+        model.as_os_str(),
+        "--pack".as_ref(),
+        pack.as_os_str(),
+    ]));
+    // Without --budget every expert of this small model fits, and a second
+    // run keeps the pack it wrote.
+    let written = fs::metadata(&pack).unwrap().modified().unwrap();
+    let report = auto(&[]);
+    assert!(
+        report.contains(&format!("using {}", pack.display())),
+        "{report}"
+    );
+    assert_eq!(fs::metadata(&pack).unwrap().modified().unwrap(), written);
+    assert_eq!(
+        plan_budget(&report),
+        ModelLayout::open(&model).unwrap().expert_bytes()
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn plan_writes_a_plan_that_exports_to_llama_cpp_arguments() {
     let (dir, model, _) = fixture("plan");
     ok(&import_jsonl(&dir, &model));
