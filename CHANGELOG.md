@@ -6,6 +6,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-03
+
+### Changed
+
+- The benchmark pages describe the test machine by class instead of by
+  product names.
+- Each library crate has its own short README on crates.io.
+- The release workflow publishes crates one by one and skips versions
+  already on crates.io, so it can be rerun after a rate limit; it also
+  creates a GitHub release from the changelog.
+- Workflows use the Node.js 24 versions of the GitHub actions.
+
 ## [0.1.0] - 2026-12-03
 
 ### Added
@@ -177,5 +189,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Release workflow: on a `v*` tag it publishes the crates to crates.io and
   wheels for Linux, macOS and Windows plus an sdist to PyPI.
 
-[Unreleased]: https://github.com/AbdHajjar/hotset/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/AbdHajjar/hotset/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/AbdHajjar/hotset/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/AbdHajjar/hotset/releases/tag/v0.1.0
