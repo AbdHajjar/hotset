@@ -295,6 +295,42 @@ fn simulate_with_a_profile_reports_speed_against_the_bound_until_calibrated() {
         assert!((row["expected_tps"][0].as_f64().unwrap() - 0.8 * tps).abs() < 1e-9);
     }
     assert!(!simulate(&["--fast", "vram"]).status.success());
+
+    // A run that kept the model in memory sets the fast tier's compute
+    // speed; dense reads then take read_gbps / compute_gbps times longer.
+    let dense = |json: &serde_json::Value| json["policies"][0]["timing"]["dense"].as_f64().unwrap();
+    let before = dense(&json);
+    let out = ok(&hotset(&[
+        "calibrate".as_ref(),
+        hw.as_os_str(),
+        "--model".as_ref(),
+        model.as_os_str(),
+        "--measured".as_ref(),
+        "1000".as_ref(),
+    ]));
+    assert!(out.starts_with("tier `ram` computes "), "{out}");
+    let profile = fs::read_to_string(&hw).unwrap();
+    let gbps: f64 = profile
+        .lines()
+        .find_map(|l| l.strip_prefix("compute_gbps = "))
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!(profile.contains("[[calibration]]"), "{profile}");
+    let json: serde_json::Value =
+        serde_json::from_str(&ok(&simulate(&["--slow", "ssd", "--json"]))).unwrap();
+    assert!((dense(&json) / before - 10.0 / gbps).abs() < 1e-9, "{gbps}");
+    let unknown = hotset(&[
+        "calibrate".as_ref(),
+        hw.as_os_str(),
+        "--model".as_ref(),
+        model.as_os_str(),
+        "--measured".as_ref(),
+        "1".as_ref(),
+        "--tier".as_ref(),
+        "vram".as_ref(),
+    ]);
+    assert!(!unknown.status.success());
     fs::remove_dir_all(dir).unwrap();
 }
 

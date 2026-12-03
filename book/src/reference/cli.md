@@ -210,9 +210,9 @@ Options:
 ## `hotset calibrate`
 
 ```text
-Record a real run's speed in a hardware profile; `simulate --hw` then reports the measured-over-predicted band
+Record a real run's speed in a hardware profile; `simulate --hw` then reports the measured-over-predicted band. With `--model`, set the tier's compute speed from a run that kept the whole model in memory instead
 
-Usage: hotset calibrate --predicted <PREDICTED> --measured <MEASURED> --note <NOTE> <HW>
+Usage: hotset calibrate [OPTIONS] --measured <MEASURED> <HW>
 
 Arguments:
   <HW>  TOML profile to update
@@ -221,6 +221,8 @@ Options:
       --predicted <PREDICTED>  Decode tok/s `simulate --hw` predicted for the run
       --measured <MEASURED>    Decode tok/s the engine measured
       --note <NOTE>            What was run: engine, version, command line, model
+      --model <MODEL>          Model of a run with every weight in memory: writes the tier's `compute_gbps` (bytes per decode token times `--measured`), rewriting the profile
+      --tier <TIER>            Tier the run computed on; the profile's first tier by default
   -h, --help                   Print help
 ```
 

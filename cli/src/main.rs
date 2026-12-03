@@ -282,19 +282,29 @@ enum Command {
         file_size: u64,
     },
     /// Record a real run's speed in a hardware profile; `simulate --hw`
-    /// then reports the measured-over-predicted band.
+    /// then reports the measured-over-predicted band. With `--model`, set
+    /// the tier's compute speed from a run that kept the whole model in
+    /// memory instead.
     Calibrate {
         /// TOML profile to update.
         hw: PathBuf,
         /// Decode tok/s `simulate --hw` predicted for the run.
-        #[arg(long, value_parser = hw::parse_tps)]
-        predicted: f64,
+        #[arg(long, value_parser = hw::parse_tps, required_unless_present = "model")]
+        predicted: Option<f64>,
         /// Decode tok/s the engine measured.
         #[arg(long, value_parser = hw::parse_tps)]
         measured: f64,
         /// What was run: engine, version, command line, model.
-        #[arg(long)]
-        note: String,
+        #[arg(long, required_unless_present = "model")]
+        note: Option<String>,
+        /// Model of a run with every weight in memory: writes the tier's
+        /// `compute_gbps` (bytes per decode token times `--measured`),
+        /// rewriting the profile.
+        #[arg(long, conflicts_with_all = ["predicted", "note"])]
+        model: Option<PathBuf>,
+        /// Tier the run computed on; the profile's first tier by default.
+        #[arg(long, requires = "model")]
+        tier: Option<String>,
     },
     /// Record a routing trace by running prompts through llama.cpp.
     #[cfg(feature = "capture")]
@@ -451,7 +461,13 @@ fn main() -> ExitCode {
             predicted,
             measured,
             note,
-        } => hw::calibrate(&hw, predicted, measured, note),
+            model,
+            tier,
+        } => match (model, predicted, note) {
+            (Some(model), _, _) => hw::compute(&hw, &model, tier.as_deref(), measured),
+            (None, Some(predicted), Some(note)) => hw::calibrate(&hw, predicted, measured, note),
+            _ => unreachable!("clap requires --predicted and --note without --model"),
+        },
         Command::ExportJsonl { trace, out } => trace::export_jsonl(&trace, out.as_deref()),
         #[cfg(feature = "capture")]
         Command::Capture(args) => capture::run(args),

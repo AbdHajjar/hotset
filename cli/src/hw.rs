@@ -1,8 +1,9 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use anyhow::bail;
+use anyhow::{Context as _, bail};
 use hotset_hw::{Calibration, ProbeOptions, Profile};
+use hotset_model::ModelLayout;
 
 use crate::inspect::bytes;
 
@@ -39,6 +40,32 @@ pub fn calibrate(path: &Path, predicted: f64, measured: f64, note: String) -> an
     Ok(())
 }
 
+/// Sets `compute_gbps` of tier `tier` (the first by default) from a decode
+/// run of `model` that kept every weight in memory.
+pub fn compute(path: &Path, model: &Path, tier: Option<&str>, measured: f64) -> anyhow::Result<()> {
+    let model = ModelLayout::open(model).with_context(|| format!("reading {}", model.display()))?;
+    let mut profile = Profile::load(path)?;
+    let t = match tier {
+        Some(name) => profile.tiers.iter_mut().find(|t| t.name == name),
+        None => profile.tiers.first_mut(),
+    }
+    .with_context(|| match tier {
+        Some(name) => format!("{} has no tier `{name}`", path.display()),
+        None => format!("{} has no tiers", path.display()),
+    })?;
+    #[expect(clippy::cast_precision_loss, reason = "a byte count")]
+    let gbps = model.decode_bytes() as f64 * measured / 1e9;
+    t.compute_gbps = Some(gbps);
+    println!(
+        "tier `{}` computes {gbps:.2} GB/s ({} per token at {measured} tok/s)",
+        t.name,
+        bytes(model.decode_bytes())
+    );
+    profile.save(path)?;
+    println!("wrote {}", path.display());
+    Ok(())
+}
+
 /// Parses a positive, finite tokens-per-second value.
 pub fn parse_tps(s: &str) -> anyhow::Result<f64> {
     let tps: f64 = s.parse()?;
@@ -55,6 +82,9 @@ pub fn summary(profile: &Profile) -> String {
         let _ = write!(out, "{:<6} {:>10}", t.name, bytes(t.capacity_bytes));
         if let Some(gbps) = t.read_gbps {
             let _ = write!(out, "  read {gbps:.1} GB/s");
+        }
+        if let Some(gbps) = t.compute_gbps {
+            let _ = write!(out, "  compute {gbps:.1} GB/s");
         }
         if let Some(us) = t.latency_us {
             let _ = write!(out, "  4K latency {us:.1} us");

@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Hardware tiers take an optional `compute_gbps`, the weight bytes per
+  second the engine computes through; the simulator uses it instead of the
+  read bandwidth for compute terms. `hotset calibrate --model` sets it from
+  a measured decode speed.
+
 ## [0.1.1] - 2026-12-03
 
 ### Changed

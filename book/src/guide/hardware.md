@@ -78,13 +78,25 @@ policies stay below 100 %.
 
 ## Calibrate
 
-Predictions count bytes over bandwidth and ignore compute, so they are upper
-estimates where compute dominates. Record real runs to see how far off they
-are:
+Without calibration, a tier computes on its weights at its read bandwidth,
+so predictions are upper estimates where compute dominates. Measure the
+engine's own speed once, with every expert in memory (a plan with a budget
+of every expert, or stock llama.cpp when the model fits), and set the
+tier's compute rate from it:
 
 ```sh
-hotset calibrate hw.toml --predicted 6.47 --measured 4.40 \
-    --note "hotset-generate, llama.cpp d8123504, -t 16 -n 128"
+hotset calibrate hw.toml --model model.gguf --measured 6.59
+```
+
+This writes `compute_gbps` to the first tier (`--tier` names another): the
+weight bytes one decode token computes through, times the measured tokens
+per second. The rate depends on the engine, its thread count and the
+model's quantization, so calibrate with the model you plan for.
+
+To see how far predictions still are from real runs, record them:
+
+```sh
+hotset calibrate hw.toml --predicted 5.25 --measured 5.59     --note "hotset-generate, llama.cpp d8123504, -t 16 -n 128"
 ```
 
 `calibrate` appends the run to the profile. From then on, every prediction

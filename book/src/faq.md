@@ -42,12 +42,15 @@ that name it differently.
 
 ## How accurate are the predictions?
 
-Predictions count bytes over bandwidth and ignore compute. They ranked the
-benchmarked plans in the order they measured, but overestimate decode speed
-where compute matters; the evolved Qwen plan was predicted at 6.47 tok/s
-and measured at 3.84 to 4.47. Read times predicted by the profile were
-within 8 % of `replay-io`'s measurements. Record measured runs with
-`hotset calibrate` to see the ratio next to every prediction.
+Uncalibrated predictions count bytes over bandwidth and treat compute as
+reading the weights from RAM, which overestimates decode speed: the evolved
+gpt-oss-20b plans were predicted at 7.31, 5.89 and 4.88 tok/s and measured
+at 5.59, 4.25 and 3.41. With the compute rate set by `hotset calibrate
+--model` from a run with every expert in memory, the same plans were
+predicted at 5.25, 4.47 and 3.87, within 13 %. Read times predicted by the
+profile were within 8 % of `replay-io`'s measurements. Record measured runs
+with `hotset calibrate --predicted` to see the ratio next to every
+prediction.
 
 ## Why is read-ahead off by default?
 
