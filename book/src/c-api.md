@@ -66,7 +66,7 @@ hotset_close(h);
 | function | purpose |
 |---|---|
 | `hotset_open(model, pack, plan, hw, depth)` | opens a runtime; `hw` may be `NULL`; with a profile, reads use the backend it rates fastest on its `ssd` tier |
-| `hotset_warning(h)` | why decode may run slowly (too little memory beside the slots, a plan scored for another engine), or `NULL` |
+| `hotset_warning(h)` | why decode may run slowly (too little memory beside the slots, staging, dense weights and KV cache, a plan scored for another engine), or `NULL` |
 | `hotset_find_tensor(h, name, out)` | slot layout of a stacked expert tensor (`blk.N.ffn_{gate,up,gate_up,down}_exps.weight`) |
 | `hotset_route(h, block, ids, k, n_tokens, slots)` | makes a block's routed experts resident and writes their slots; slots stay valid until the next route |
 | `hotset_prefetch(h, block, ids, n)` | starts reading experts that are not resident; the next route waits for them |

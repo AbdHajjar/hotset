@@ -49,7 +49,8 @@ hotset *hotset_open(const char *model, const char *pack, const char *plan,
                     const char *hw, size_t depth);
 
 /* Why decode may run slowly, such as too little memory beside the plan's
- * slots or a plan scored for another engine, one line per finding, or NULL
+ * slots, staging, dense weights and KV cache, or a plan scored for another
+ * engine, one line per finding, or NULL
  * when nothing was found at open. The text lives as long as the handle. */
 const char *hotset_warning(const hotset *h);
 

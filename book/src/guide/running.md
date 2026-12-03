@@ -58,8 +58,11 @@ second, peak working set and, with hotset, requests, hits, misses, bytes
 read, read time and read-ahead counters.
 
 At load, `hotset-generate` prints a warning when the plan leaves too little
-memory beside its slots, with a budget that fits, or when the plan was
-scored for another engine (`bypass` instead of `fetch`).
+memory beside its slots, staging, dense weights and KV cache, with a
+budget that fits, or when the plan was
+scored for another engine (`bypass` instead of `fetch`). The warning
+sizes the KV cache for the default 4096 tokens; a larger `-c` needs more
+memory than it counts.
 
 ### Feeding runs back into the plan
 

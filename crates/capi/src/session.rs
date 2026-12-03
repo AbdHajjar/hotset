@@ -16,10 +16,14 @@ use crate::recorder::Recorder;
 /// it. The plan's tiers name where llama.cpp would place experts instead.
 const DISK_TIER: &str = "ssd";
 
-/// Memory an engine needs beside the slots and the dense weights: KV cache,
-/// compute buffers, staging. On gpt-oss-20b under a cgroup limit, decode
-/// held its speed with 1.6 GiB left and fell tenfold with 0.7 GiB.
+/// Memory an engine needs beside the slots, staging, dense weights and KV
+/// cache: compute buffers and the OS. Plans that left less measured several
+/// times slower, the dense weights evicted.
 const ENGINE_HEADROOM: u64 = 1 << 30;
+
+/// Tokens of context the warning sizes the KV cache for: `hotset auto`'s
+/// and hotset-generate's default.
+const CONTEXT: u64 = 4096;
 
 /// Why a call failed; the C side sees the message.
 #[derive(Debug, thiserror::Error)]
@@ -153,7 +157,17 @@ impl Session {
         )?;
         let warnings: Vec<String> = [
             (parsed.semantics == Semantics::Bypass).then(|| BYPASS_WARNING.to_owned()),
-            usable.and_then(|u| memory_warning(runtime.resident_bytes(), layout.dense_bytes, u)),
+            // At open only the slots are committed; staging follows on the
+            // first token of each layer.
+            usable.and_then(|u| {
+                memory_warning(
+                    runtime.resident_bytes(),
+                    runtime.kept_bytes() - runtime.resident_bytes(),
+                    layout.dense_bytes,
+                    layout.kv_bytes(CONTEXT),
+                    u,
+                )
+            }),
         ]
         .into_iter()
         .flatten()
@@ -358,22 +372,28 @@ const BYPASS_WARNING: &str = "the plan was scored under bypass semantics, for an
      so the plan's admission ratio does not apply and its predicted speed is not this \
      engine's. Plan with --semantics fetch";
 
-/// A warning when `slots` and `dense` bytes plus the engine's headroom do
-/// not fit in `usable` memory: the OS then evicts mapped weights and reads
-/// them back on every token.
-fn memory_warning(slots: u64, dense: u64, usable: u64) -> Option<String> {
-    let need = slots + dense + ENGINE_HEADROOM;
+/// A warning when `slots` and `staging` bytes, `dense` bytes, a `kv` byte KV
+/// cache and the engine's headroom do not fit in `usable` memory: the OS then
+/// evicts mapped weights and reads them back on every token.
+fn memory_warning(slots: u64, staging: u64, dense: u64, kv: u64, usable: u64) -> Option<String> {
+    let rest = [staging, dense, kv, ENGINE_HEADROOM]
+        .into_iter()
+        .fold(0, u64::saturating_add);
+    let need = slots.saturating_add(rest);
     (need > usable).then(|| {
         format!(
-            "{} of expert slots, {} of dense weights and about {} for the engine need {}, \
-             but {} of memory is usable; decode may read weights from disk on every token. \
-             Plan with a budget of at most {}",
+            "{} of expert slots, {} of staging, {} of dense weights, {} of KV cache for \
+             {CONTEXT} tokens and about {} for the engine need {}, but {} of memory is \
+             usable; decode may read weights from disk on every token. Plan with a budget \
+             of at most {}",
             gib(slots),
+            gib(staging),
             gib(dense),
+            gib(kv),
             gib(ENGINE_HEADROOM),
             gib(need),
             gib(usable),
-            gib(usable.saturating_sub(dense + ENGINE_HEADROOM)),
+            gib(usable.saturating_sub(rest)),
         )
     })
 }
@@ -388,15 +408,20 @@ mod tests {
     use super::{ENGINE_HEADROOM, memory_warning};
 
     #[test]
-    fn memory_is_short_when_slots_dense_weights_and_headroom_exceed_it() {
+    fn memory_is_short_when_slots_staging_dense_weights_kv_cache_and_headroom_exceed_it() {
         const G: u64 = 1 << 30;
-        assert_eq!(memory_warning(2 * G, G, 3 * G + ENGINE_HEADROOM), None);
-        let warning = memory_warning(2 * G, G, 3 * G + ENGINE_HEADROOM - 1).unwrap();
+        assert_eq!(
+            memory_warning(2 * G, G, G, G, 5 * G + ENGINE_HEADROOM),
+            None
+        );
+        let warning = memory_warning(2 * G, G, G, G, 5 * G + ENGINE_HEADROOM - 1).unwrap();
         assert!(
-            warning.contains("a budget of at most 2.00 GiB"),
+            warning.contains("1.00 GiB of staging")
+                && warning.contains("1.00 GiB of KV cache")
+                && warning.contains("at most 2.00 GiB"),
             "{warning}"
         );
-        let none_fits = memory_warning(2 * G, G, G).unwrap();
+        let none_fits = memory_warning(2 * G, G, G, 0, G).unwrap();
         assert!(none_fits.contains("at most 0.00 GiB"), "{none_fits}");
     }
 }

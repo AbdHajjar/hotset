@@ -239,7 +239,7 @@ pub unsafe extern "C" fn hotset_prefetch(
 }
 
 /// Why decode may run slowly, such as too little memory beside the plan's
-/// slots, or NULL when nothing was found at open.
+/// slots, staging, dense weights and KV cache, or NULL when nothing was found at open.
 ///
 /// # Safety
 /// `h` is NULL or an open handle; the text lives as long as the handle.
