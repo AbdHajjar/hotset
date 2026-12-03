@@ -43,9 +43,8 @@ enum Command {
         #[arg(long)]
         dir: PathBuf,
         /// Expert budget, e.g. `4G`. By default none if the model fits in
-        /// usable memory with 1 GiB to spare (stock llama.cpp runs it as
-        /// fast), else usable memory less the dense weights, staging and
-        /// 1 GiB.
+        /// `--memory` with 1 GiB to spare (stock llama.cpp runs it as fast),
+        /// else `--memory` less the dense weights, staging and 1 GiB.
         #[arg(long, value_parser = sim::parse_bytes)]
         budget: Option<u64>,
         /// Memory the model will run in, e.g. a container limit of `6G`;
