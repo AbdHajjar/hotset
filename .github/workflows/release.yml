@@ -128,10 +128,16 @@ jobs:
     permissions:
       id-token: write
     steps:
+      # Only wheels and the sdist: the publisher rejects the binary archives.
       - uses: actions/download-artifact@v8
         with:
+          pattern: wheels-*
           path: dist
           merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: sdist
+          path: dist
       # Trusted publishing: PyPI accepts this workflow's OIDC token, no secret.
       - uses: pypa/gh-action-pypi-publish@release/v1
 
