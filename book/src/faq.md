@@ -63,9 +63,11 @@ at most 9 %.
 
 On the 4 GiB GPU over PCIe 3.0 that was measured, every miss is read from
 disk into RAM and then copied to the GPU, and the copies took more than a
-third of decode time.
-A GPU with more VRAM and a faster link may behave differently; this has not
-been measured.
+third of decode time. Keeping the experts on the CPU and only the rest of the
+model on the GPU removed the copies but decoded no faster than the CPU path,
+because reading misses from disk dominated; leave out `--gpu` on such a
+machine. A GPU with more VRAM and a faster link may behave differently; this
+has not been measured.
 
 ## What about multi-GPU, batching and serving?
 
