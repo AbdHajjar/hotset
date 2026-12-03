@@ -36,7 +36,8 @@ fn fixture(test: &str) -> (PathBuf, PathBuf, Trace) {
         dense_leading: 1,
         ..Moe::default()
     }
-    .gguf();
+    .gguf()
+    .kv("qwen3moe.attention.head_count", 4u32);
     gguf.write(&model_path).unwrap();
     let model = ModelLayout::open(&model_path).unwrap();
 
@@ -406,6 +407,38 @@ fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
             .unwrap()
             .ends_with("-p \"Your prompt\""),
         "{report}"
+    );
+    // Memory short of the model leaves the experts what dense weights,
+    // staging, KV cache and the 1 GiB headroom do not take.
+    let layout = ModelLayout::open(&model).unwrap();
+    let top_k = layout.moe_layers.iter().map(|l| u64::from(l.top_k)).max();
+    let staging: u64 = layout
+        .moe_layers
+        .iter()
+        .map(|l| top_k.unwrap() * l.expert_bytes())
+        .sum();
+    let kv = layout.kv_bytes_per_token.unwrap_or(0) * 4096;
+    let spare = (layout.expert_bytes() - staging) / 2;
+    assert!(spare > 0);
+    let memory = ((1 << 30) + layout.dense_bytes + staging + kv + spare).to_string();
+    let report = auto(&["--memory".as_ref(), memory.as_ref()]);
+    assert_eq!(plan_budget(&report), spare, "{report}");
+    // Too little memory for the dense weights and headroom leaves no budget.
+    let short = hotset(&[
+        "auto".as_ref(),
+        "--model".as_ref(),
+        model.as_os_str(),
+        "--trace".as_ref(),
+        trace.as_os_str(),
+        "--dir".as_ref(),
+        out.as_os_str(),
+        "--memory".as_ref(),
+        "1M".as_ref(),
+    ]);
+    let err = String::from_utf8_lossy(&short.stderr);
+    assert!(
+        !short.status.success() && err.contains("KV cache; pass --budget or a larger --memory"),
+        "{err}"
     );
     fs::remove_dir_all(dir).unwrap();
 }

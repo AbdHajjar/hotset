@@ -8,9 +8,13 @@ use crate::inspect::bytes;
 use crate::plan::{self, PlannerArg};
 use crate::{hw, pack, trace};
 
-/// Memory `auto` leaves free beside the dense weights and the slots, as the
-/// load-time warning of `hotset_open` does.
+/// Memory `auto` leaves free beside the weights, staging and KV cache, as
+/// the load-time warning of `hotset_open` does: plans that left less than
+/// this measured several times slower, evicting the dense weights.
 const HEADROOM: u64 = 1 << 30;
+
+/// Tokens of context the KV cache is sized for: `hotset-generate`'s default.
+const CONTEXT: u64 = 4096;
 
 pub struct Args<'a> {
     pub model: &'a Path,
@@ -25,8 +29,6 @@ pub struct Args<'a> {
 /// pack already there, and prints the command that runs the plan.
 pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
     let dir = args.dir;
-    let plans = dir.join("plans");
-    std::fs::create_dir_all(&plans).with_context(|| format!("creating {}", dir.display()))?;
     let layout = ModelLayout::open(args.model)
         .with_context(|| format!("reading {}", args.model.display()))?;
     let budget = match args.budget {
@@ -36,11 +38,15 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
                 Some(m) => m,
                 None => hotset_hw::usable_memory()?,
             };
-            let model = layout.dense_bytes + layout.expert_bytes();
+            let model = layout.dense_bytes.saturating_add(layout.expert_bytes());
+            let kv = layout.kv_bytes(CONTEXT);
+            if layout.kv_bytes_per_token.is_none() {
+                println!("KV cache size unknown from the model's metadata; reserving none");
+            }
             // Pinned slots are anonymous memory the kernel cannot reclaim, so
             // a model that fits runs no slower without a plan: all-expert
             // plans measured slower than stock llama.cpp near the limit.
-            if model + HEADROOM <= usable {
+            if model.saturating_add(kv).saturating_add(HEADROOM) <= usable {
                 println!(
                     "{} of weights fit in {} of usable memory; no plan needed",
                     bytes(model),
@@ -52,10 +58,12 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
                 );
                 return Ok(());
             }
-            budget(&layout, usable)?
+            budget(&layout, kv, usable, args.memory.is_some())?
         }
     };
     println!("expert budget {}", bytes(budget));
+    let plans = dir.join("plans");
+    std::fs::create_dir_all(&plans).with_context(|| format!("creating {}", dir.display()))?;
 
     let hw = dir.join("hw.toml");
     if hw.exists() {
@@ -115,16 +123,21 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
 }
 
 /// The largest expert budget that leaves the dense weights, the runtime's
-/// staging and [`HEADROOM`] of `usable` bytes.
-fn budget(layout: &ModelLayout, usable: u64) -> anyhow::Result<u64> {
+/// staging, `kv` bytes of KV cache and [`HEADROOM`] of `usable` bytes.
+fn budget(layout: &ModelLayout, kv: u64, usable: u64, given: bool) -> anyhow::Result<u64> {
     let staging = staging_bytes(layout);
-    let spare = usable.saturating_sub(layout.dense_bytes + staging + HEADROOM);
+    let reserved = [layout.dense_bytes, staging, kv, HEADROOM]
+        .into_iter()
+        .fold(0, u64::saturating_add);
+    let spare = usable.saturating_sub(reserved);
     if spare == 0 {
         bail!(
-            "{} of memory leaves nothing for experts beside {} of dense weights and {} of staging; pass --budget or a larger --memory",
+            "{} of memory leaves nothing for experts beside {} of dense weights, {} of staging and {} of KV cache; pass --budget{}",
             bytes(usable),
             bytes(layout.dense_bytes),
-            bytes(staging)
+            bytes(staging),
+            bytes(kv),
+            if given { " or a larger --memory" } else { "" }
         );
     }
     Ok(spare)

@@ -43,13 +43,14 @@ enum Command {
         #[arg(long)]
         dir: PathBuf,
         /// Expert budget, e.g. `4G`. By default none if the model fits in
-        /// `--memory` with 1 GiB to spare (stock llama.cpp runs it as fast),
-        /// else `--memory` less the dense weights, staging and 1 GiB.
+        /// `--memory` beside the KV cache of a 4096-token context with 1 GiB
+        /// to spare (stock llama.cpp runs it as fast), else `--memory` less
+        /// the dense weights, staging, that KV cache and 1 GiB.
         #[arg(long, value_parser = sim::parse_bytes)]
         budget: Option<u64>,
         /// Memory the model will run in, e.g. a container limit of `6G`;
         /// by default the memory usable now on this machine.
-        #[arg(long, value_parser = sim::parse_bytes)]
+        #[arg(long, value_parser = sim::parse_bytes, conflicts_with = "budget")]
         memory: Option<u64>,
     },
     /// Show the expert layout, sizes and size classes of a GGUF model.
