@@ -21,6 +21,7 @@ fn model(n_experts: u32, expert_bytes: u64, dense_read_bytes: u64) -> ModelLayou
         dense_blocks: Vec::new(),
         dense_bytes: dense_read_bytes,
         dense_read_bytes,
+        kv_bytes_per_token: None,
         fingerprint: Fingerprint([0; 32]),
     }
 }

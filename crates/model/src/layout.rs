@@ -22,6 +22,11 @@ pub struct ModelLayout {
     /// embedding, of which decode reads one row, unless the output head
     /// reuses it.
     pub dense_read_bytes: u64,
+    /// Upper bound of the bytes llama.cpp's KV cache holds per token of
+    /// context, at f16 keys and values in every block at full context;
+    /// `None` if the metadata lacks the head counts.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kv_bytes_per_token: Option<u64>,
     /// Hash of the header, metadata and tensor infos of every file.
     pub fingerprint: Fingerprint,
 }
@@ -219,6 +224,7 @@ impl ModelLayout {
             .filter(|b| moe_layers.binary_search_by_key(b, |l| l.block).is_err())
             .collect();
 
+        let kv_bytes_per_token = kv_bytes_per_token(files, &arch, n_blocks);
         Ok(Self {
             arch,
             n_blocks,
@@ -226,6 +232,7 @@ impl ModelLayout {
             dense_blocks,
             dense_bytes,
             dense_read_bytes: dense_bytes - if separate_head { embedding } else { 0 },
+            kv_bytes_per_token,
             fingerprint,
         })
     }
@@ -266,6 +273,42 @@ impl ModelLayout {
                 .map(|l| l.expert_bytes() * u64::from(l.top_k))
                 .sum::<u64>()
     }
+
+    /// KV cache bytes for `tokens` of context, saturating; 0 when
+    /// `kv_bytes_per_token` is unknown.
+    pub fn kv_bytes(&self, tokens: u64) -> u64 {
+        self.kv_bytes_per_token.unwrap_or(0).saturating_mul(tokens)
+    }
+}
+
+/// Bytes per token of an f16 KV cache over `n_blocks` blocks from the
+/// attention metadata of `files`, counting sliding-window and recurrent
+/// blocks at full context.
+fn kv_bytes_per_token(files: &[Gguf], arch: &str, n_blocks: u32) -> Option<u64> {
+    let get = |k: &str| files[0].get(&format!("{arch}.{k}"));
+    // A key that is present but no scalar, such as per-layer head counts,
+    // leaves the size unknown rather than defaulted.
+    let key = |k: &str| get(k).map(|v| v.as_u64().ok_or(())).transpose();
+    let heads = key("attention.head_count").ok()??;
+    let kv_heads = key("attention.head_count_kv").ok()?.unwrap_or(heads);
+    let head = || key("embedding_length").ok()??.checked_div(heads);
+    let k = match key("attention.key_length").ok()? {
+        Some(k) => k,
+        None => head()?,
+    };
+    // Under MLA, which llama.cpp recognizes by `key_length_mla`, the keys are
+    // the latent cache and no values are stored.
+    let v = if get("attention.key_length_mla").is_some() {
+        0
+    } else {
+        match key("attention.value_length").ok()? {
+            Some(v) => v,
+            None => head()?,
+        }
+    };
+    kv_heads
+        .checked_mul(k.checked_add(v)?)?
+        .checked_mul(2 * u64::from(n_blocks))
 }
 
 /// Split files must be numbered `0..n` of `n`; a single file may omit the keys.

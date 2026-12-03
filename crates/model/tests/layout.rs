@@ -80,6 +80,43 @@ fn dense_and_expert_bytes_add_up_to_all_tensors() {
 }
 
 #[test]
+fn kv_cache_bytes_follow_the_attention_metadata() {
+    // Two blocks of f16 keys and values, so 2 * 2 bytes per element.
+    let kv = |gguf: Gguf| read(&gguf).unwrap().kv_bytes_per_token;
+    let moe = Moe::default().gguf();
+    assert_eq!(kv(moe.clone()), None);
+    // 4 heads of 64 / 4 = 16, 2 of them for keys and values.
+    let gqa = moe
+        .clone()
+        .kv("qwen3moe.attention.head_count", 4u32)
+        .kv("qwen3moe.attention.head_count_kv", 2u32);
+    assert_eq!(kv(gqa.clone()), Some(4 * 2 * (16 + 16)));
+    let sized = gqa
+        .kv("qwen3moe.attention.key_length", 192u32)
+        .kv("qwen3moe.attention.value_length", 128u32);
+    assert_eq!(kv(sized), Some(4 * 2 * (192 + 128)));
+    // MLA as llama.cpp converts it: one latent head of the compressed KV and
+    // its rope part as key, no values.
+    let mla = moe
+        .clone()
+        .kv("qwen3moe.attention.head_count", 4u32)
+        .kv("qwen3moe.attention.head_count_kv", 1u32)
+        .kv("qwen3moe.attention.key_length", 576u32)
+        .kv("qwen3moe.attention.value_length", 512u32)
+        .kv("qwen3moe.attention.key_length_mla", 192u32);
+    assert_eq!(kv(mla), Some(4 * 576));
+    let per_layer = moe.clone().kv("qwen3moe.attention.head_count", 4u32).kv(
+        "qwen3moe.attention.head_count_kv",
+        Value::Array(vec![Value::U32(2), Value::U32(0)]),
+    );
+    assert_eq!(kv(per_layer), None);
+    let huge = moe
+        .kv("qwen3moe.attention.head_count", 4u32)
+        .kv("qwen3moe.attention.key_length", Value::U64(u64::MAX / 2));
+    assert_eq!(kv(huge), None);
+}
+
+#[test]
 fn fused_gate_up_is_one_part() {
     let layout = read(
         &Moe {
