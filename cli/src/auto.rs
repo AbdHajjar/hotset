@@ -107,7 +107,8 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
     let plan = if gen1.exists() { gen1 } else { gen0 };
 
     let pack = pack_path(args.model, dir);
-    if pack.exists() {
+    // A pack of another model under the same file name would fail at open.
+    if hotset_pack::Pack::open(&pack).is_ok_and(|p| p.fingerprint == layout.fingerprint) {
         println!("using {}", pack.display());
     } else {
         pack::write(args.model, &pack, hotset_pack::ALIGNMENT, true)?;

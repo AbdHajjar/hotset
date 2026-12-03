@@ -397,6 +397,28 @@ fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
         "{report}"
     );
     assert_eq!(fs::metadata(&pack).unwrap().modified().unwrap(), written);
+    // A pack of another model under the same name is replaced.
+    let other = dir.join("other.gguf");
+    Moe::default().gguf().write(&other).unwrap();
+    ok(&hotset(&[
+        "pack".as_ref(),
+        "--model".as_ref(),
+        other.as_os_str(),
+        "--out".as_ref(),
+        pack.as_os_str(),
+    ]));
+    let report = auto(&["--budget".as_ref(), budget.as_ref()]);
+    assert!(
+        !report.contains(&format!("using {}", pack.display())),
+        "{report}"
+    );
+    ok(&hotset(&[
+        "verify-pack".as_ref(),
+        "--model".as_ref(),
+        model.as_os_str(),
+        "--pack".as_ref(),
+        pack.as_os_str(),
+    ]));
     // Without --budget this small model fits in memory and needs no plan.
     let report = auto(&["--memory".as_ref(), "2G".as_ref()]);
     assert!(report.contains("no plan needed"), "{report}");
