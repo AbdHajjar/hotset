@@ -24,8 +24,8 @@ pub struct Args<'a> {
 /// pack already there, and prints the command that runs the plan.
 pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
     let dir = args.dir;
-    std::fs::create_dir_all(dir.join("plans"))
-        .with_context(|| format!("creating {}", dir.display()))?;
+    let plans = dir.join("plans");
+    std::fs::create_dir_all(&plans).with_context(|| format!("creating {}", dir.display()))?;
     let layout = ModelLayout::open(args.model)
         .with_context(|| format!("reading {}", args.model.display()))?;
     let budget = match args.budget {
@@ -62,7 +62,7 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
     let (train, holdout) = (dir.join("train.hst"), dir.join("holdout.hst"));
     trace::split(args.trace, args.every, &train, &holdout)?;
 
-    let (gen0, gen1) = (dir.join("plans/gen0.json"), dir.join("plans/gen1.json"));
+    let (gen0, gen1) = (plans.join("gen0.json"), plans.join("gen1.json"));
     // A gen1 left from an earlier run would outlive a plan it no longer
     // descends from.
     if gen1.exists() {
