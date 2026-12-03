@@ -255,6 +255,17 @@ impl ModelLayout {
             .map(|l| l.expert_bytes() * u64::from(l.n_experts))
             .sum()
     }
+
+    /// Weight bytes one decode token computes through: the dense reads and
+    /// `top_k` experts of every MoE block.
+    pub fn decode_bytes(&self) -> u64 {
+        self.dense_read_bytes
+            + self
+                .moe_layers
+                .iter()
+                .map(|l| l.expert_bytes() * u64::from(l.top_k))
+                .sum::<u64>()
+    }
 }
 
 /// Split files must be numbered `0..n` of `n`; a single file may omit the keys.

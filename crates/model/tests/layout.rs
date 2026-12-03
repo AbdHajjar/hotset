@@ -72,6 +72,11 @@ fn dense_and_expert_bytes_add_up_to_all_tensors() {
     let layout = read(&gguf).unwrap();
 
     assert_eq!(layout.dense_bytes + layout.expert_bytes(), total);
+    // A decode token reads the dense weights and 2 of every block's 8 experts.
+    assert_eq!(
+        layout.decode_bytes(),
+        layout.dense_read_bytes + layout.expert_bytes() / 4
+    );
 }
 
 #[test]
