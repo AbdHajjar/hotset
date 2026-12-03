@@ -10,23 +10,43 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `hotset auto` probes, splits a trace, plans a budget that fits the
   memory available, evolves the plan and writes the pack in one command,
-  then prints the `hotset-generate` command that runs it. When the whole
-  model fits with 1 GiB to spare it plans nothing and prints the stock
-  command: plans that pin every expert measured slower than stock
-  llama.cpp near the memory limit. `--memory` plans for a container
-  limit or another machine instead of the memory usable now.
+  then prints the `hotset-generate` command that runs it. The budget leaves
+  room for the dense weights, staging, the KV cache of a 4096-token context
+  and 1 GiB. When the whole model fits beside that it plans nothing and
+  prints the stock command: plans that pin every expert measured slower
+  than stock llama.cpp near the memory limit. `--memory` plans for a
+  container limit or another machine instead of the memory usable now. A
+  pack already in the directory is reused only if it was written from the
+  same model.
+- The `ModelLayout::kv_bytes_per_token` field estimates llama.cpp's KV
+  cache from the attention metadata, MLA included; `hotset inspect --json`
+  shows it; `ModelLayout::kv_bytes` gives the cache for a context length.
+  `ModelLayout::decode_bytes` and `Runtime::kept_bytes` give the bytes
+  decode touches and keeps resident.
 - Releases attach prebuilt `hotset` binaries for Linux, macOS and Windows;
   `cargo binstall hotset` installs them.
 - Hardware tiers take an optional `compute_gbps`, the weight bytes per
   second the engine computes through; the simulator uses it instead of the
   read bandwidth for compute terms. `hotset calibrate --model` sets it from
-  a measured decode speed.
+  a measured decode speed and drops the runs calibrated against the old
+  rate.
 
 ### Fixed
 
 - `hotset capture` loads models without llama.cpp's repacked weight
   buffers, which copied every repackable tensor into memory and failed on
   Mixtral 8x7B Q4_K_M; `hotset-generate` loads the same way.
+- The load-time memory warning counts the staging units decode keeps per
+  block and the KV cache of a 4096-token context, so it now fires for
+  plans that leave too little memory once decode runs, and suggests a
+  budget that fits.
+
+### Changed
+
+- `hotset_hw::Tier` gained `compute_gbps` and `hotset_model::ModelLayout`
+  gained `kv_bytes_per_token`; struct literals must set them.
+- The benchmarks add OLMoE-1B-7B, DeepSeek-V2-Lite and Mixtral 8x7B under
+  memory limits, and predictions with a calibrated compute rate.
 
 ## [0.1.1] - 2026-12-03
 
