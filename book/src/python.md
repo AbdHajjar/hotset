@@ -62,8 +62,9 @@ Replays a trace under every cache policy and Belady's MIN.
 | `fast`, `slow` | `None` | tier names; the profile's first two when `None` |
 
 Returns a dict with `budget`, `scope`, `semantics`, `pools`, `policies`,
-`hardware` and `static_pins_from`. Each row of `policies` has `policy`,
-`requests`, `hits`, `misses`, `admissions`, `bytes_moved` and `timing`.
+`hardware`, `static_pins_from` and, when set, `prefetch`. Each row of
+`policies` has `policy`, `requests`, `hits`, `misses`, `admissions`,
+`bytes_moved`, `timing` and, with a calibrated profile, `expected_tps`.
 
 ### `plan(model, hw, train, budget, *, ...)`
 

@@ -14,6 +14,7 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cargo deny check
+cargo +1.87 check --workspace --locked
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 ```
 

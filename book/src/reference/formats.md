@@ -49,6 +49,7 @@ Unknown fields are rejected.
 name = "ram"                 # name that plans and commands refer to
 capacity_bytes = 68622708736
 read_gbps = 28.09            # read bandwidth of the device computing on this tier
+compute_gbps = 17.11         # optional: weight bytes per second decode computes through
 source = "measured"          # measured, datasheet or user
 
 [[tier]]

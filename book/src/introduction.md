@@ -30,7 +30,7 @@ container with a memory limit, or a machine shared with other work.
 
 On Qwen3-30B-A3B (17.6 GB of experts) in a Docker container limited to 6 GB,
 stock llama.cpp decoded 0.089 tokens per second because it pages expert
-weights back in from the model file on every token. With a hotset plan for
+weights back in from the model file on almost every token. With a hotset plan for
 that limit it decoded 3.8 to 4.5 tokens per second, and produced the same
 tokens. See [Benchmarks](benchmarks.md) for the hardware, versions and
 command lines.
