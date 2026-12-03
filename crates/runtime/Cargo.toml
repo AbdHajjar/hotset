@@ -1,0 +1,31 @@
+[package]
+name = "hotset-runtime"
+description = "Keeps experts resident across VRAM, RAM and SSD for an inference engine."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+hotset-hw = { version = "0.1.0", path = "../hw" }
+hotset-model = { version = "0.1.0", path = "../model" }
+hotset-pack = { version = "0.1.0", path = "../pack" }
+hotset-sim = { version = "0.1.0", path = "../sim" }
+thiserror = "2.0.21"
+
+[dev-dependencies]
+criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
+hotset-synth = { path = "../synth" }
+proptest = { version = "1.11.0", default-features = false, features = ["std"] }
+
+[[bench]]
+name = "request"
+harness = false

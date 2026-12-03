@@ -1,0 +1,76 @@
+# FAQ and limitations
+
+## When does hotset help?
+
+When a MoE model does not fit in the memory the inference process may use:
+a container or VM memory limit, a machine shared with other work, or a model
+larger than RAM. Then stock llama.cpp pages expert weights in from the
+model file on almost every token, and a plan that keeps the experts your
+workload uses within a fixed budget decodes many times faster. See
+[Benchmarks](benchmarks.md).
+
+## When does it not help?
+
+When the whole model fits in RAM and the page cache may keep it there.
+Stock llama.cpp then serves every expert from memory, and hotset, which
+reads every miss from disk, is slower (about 4 to 5 tok/s against 8 to 9
+tok/s in the benchmarks). What hotset buys in that case is memory: about
+half the peak working set.
+
+Dense models gain nothing; there are no experts to place.
+
+## Is it faster than Ollama or vLLM?
+
+Not measured. Stock llama.cpp, on the benchmark page, is the engine hotset
+was compared against. vLLM and SGLang target GPUs and are not compared.
+
+## Does hotset change what the model generates?
+
+No. Routing comes from the model, and hotset only decides where expert
+bytes live. Every benchmark run produced the same tokens as stock llama.cpp
+on the same build. Two exceptions come from the engines, not from
+placement: llama.cpp's CUDA and CPU kernels round differently, and candle
+and llama.cpp part after some tokens for the same reason.
+
+## Which models are supported?
+
+GGUF models whose MoE blocks store experts as stacked tensors
+(`ffn_{gate,up,down}_exps` or `ffn_gate_up_exps`). Measured end to end:
+gpt-oss-20b and Qwen3-30B-A3B. `hotset capture` finds the routing node by
+its name in llama.cpp's graph; `--dump-node-names` helps add architectures
+that name it differently.
+
+## How accurate are the predictions?
+
+Predictions count bytes over bandwidth and ignore compute. They ranked the
+benchmarked plans in the order they measured, but overestimate decode speed
+where compute matters; the evolved Qwen plan was predicted at 6.47 tok/s
+and measured at 3.84 to 4.47. Read times predicted by the profile were
+within 8 % of `replay-io`'s measurements. Record measured runs with
+`hotset calibrate` to see the ratio next to every prediction.
+
+## Why is read-ahead off by default?
+
+It reads experts in the background while a block computes, which on the
+machines measured slowed compute almost as much as it saved. The gain was
+at most 9 %.
+
+## Why is the GPU path slower?
+
+On a GTX 1650 over PCIe 3.0, every miss is read from disk into RAM and then
+copied to the GPU, and the copies took more than a third of decode time.
+A GPU with more VRAM and a faster link may behave differently; this has not
+been measured.
+
+## What about multi-GPU, batching and serving?
+
+Not supported. hotset targets single-user decode with batch 1 on one
+machine, which is where expert reuse is highest and memory is tightest.
+
+## Which platforms?
+
+Continuous integration builds and tests the command-line tool, the runtime
+and the Python package on Linux and Windows (x86-64) and macOS (ARM64). The
+benchmarks ran on Windows and Linux. Direct reads use
+io_uring on Linux and overlapped I/O on Windows when the profile measures
+them faster, and a thread pool everywhere else.

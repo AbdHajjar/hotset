@@ -1,0 +1,30 @@
+[package]
+name = "hotset-sim"
+description = "Replays routing traces against cache policies and computes bounds."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+hotset-hw = { version = "0.1.0", path = "../hw" }
+hotset-model = { version = "0.1.0", path = "../model" }
+hotset-trace = { version = "0.1.0", path = "../trace" }
+serde = { version = "1.0.229", features = ["derive"] }
+thiserror = "2.0.21"
+
+[dev-dependencies]
+criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
+proptest = { version = "1.11.0", default-features = false, features = ["std"] }
+
+[[bench]]
+name = "replay"
+harness = false

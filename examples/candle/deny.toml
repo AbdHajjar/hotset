@@ -1,0 +1,23 @@
+# The example's own dependency policy: the workspace's, plus what candle
+# brings in.
+[advisories]
+version = 2
+yanked = "deny"
+# `paste` is archived; candle's gemm uses it at build time as a proc macro.
+ignore = ["RUSTSEC-2024-0436"]
+
+[licenses]
+version = 2
+allow = ["MIT", "Apache-2.0", "Unicode-3.0", "Zlib", "BSD-2-Clause"]
+confidence-threshold = 0.93
+private = { ignore = true }
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

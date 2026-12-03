@@ -1,0 +1,11 @@
+[book]
+title = "hotset"
+description = "Profile-guided expert placement for Mixture-of-Experts inference on machines that cannot hold the whole model."
+authors = ["Abd Alrahman Hajjar"]
+language = "en"
+src = "src"
+
+[output.html]
+git-repository-url = "https://github.com/AbdHajjar/hotset"
+edit-url-template = "https://github.com/AbdHajjar/hotset/edit/main/book/{path}"
+site-url = "/hotset/"

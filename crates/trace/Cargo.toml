@@ -1,0 +1,26 @@
+[package]
+name = "hotset-trace"
+description = "Stores, validates, imports and exports expert routing traces."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+hotset-model = { version = "0.1.0", path = "../model" }
+ruzstd = { version = "0.9.1", default-features = false, features = ["std"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+
+[dev-dependencies]
+hotset-synth = { path = "../synth" }
+proptest = { version = "1.11.0", default-features = false, features = ["std"] }

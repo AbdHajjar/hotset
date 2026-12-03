@@ -1,0 +1,17 @@
+[package]
+name = "hotset-synth"
+description = "Writes tiny synthetic GGUF files with Mixture-of-Experts tensors for tests."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+hotset-hw = { path = "../hw" }
+hotset-model = { path = "../model" }
+hotset-trace = { path = "../trace" }

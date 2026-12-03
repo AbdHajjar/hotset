@@ -1,0 +1,71 @@
+# Installation
+
+Continuous integration builds and tests hotset on Linux and Windows
+(x86-64) and macOS (ARM64). Building from source needs Rust 1.87 or newer.
+
+## Command-line tool
+
+```sh
+cargo install hotset
+```
+
+This installs `hotset` with every command except `capture`. To record
+routing traces with llama.cpp, enable the `capture` feature. It compiles
+llama.cpp from source and needs CMake, a C++ compiler and libclang (set
+`LIBCLANG_PATH` if bindgen does not find it). Build with the host's CPU
+features, or llama.cpp runs without AVX:
+
+```sh
+RUSTFLAGS="-C target-cpu=native" cargo install hotset --features capture
+```
+
+Traces recorded by other tools can be imported without this feature; see
+[Recording routing traces](guide/traces.md).
+
+## Python
+
+```sh
+pip install hotset
+```
+
+Wheels cover CPython 3.9 and newer on Linux, macOS and Windows. Without a
+matching wheel, pip builds from source and needs a Rust toolchain. See
+[Python](python.md).
+
+## llama.cpp integration
+
+`hotset-generate` runs a model through llama.cpp with experts served by
+hotset. It builds with CMake against a llama.cpp checkout (tested at
+commit `d8123504`) and the hotset C library:
+
+```sh
+git clone https://github.com/AbdHajjar/hotset
+cd hotset
+cargo build --release -p hotset-capi
+cmake -S integrations/llama.cpp -B build -DLLAMA_CPP_DIR=/path/to/llama.cpp \
+  -DHOTSET_CAPI=$PWD/target/release/libhotset_capi.so
+cmake --build build --config Release --target hotset-generate
+```
+
+- **Windows:** pass `target/release/hotset_capi.dll.lib` and put
+  `hotset_capi.dll` next to `hotset-generate.exe`.
+- **macOS:** pass `target/release/libhotset_capi.dylib`.
+- **CUDA:** add `-DGGML_CUDA=ON`; with Visual Studio also pass
+  `-T cuda=<toolkit path>` and `-DCUDAToolkit_ROOT=<toolkit path>`.
+
+## From source
+
+```sh
+git clone https://github.com/AbdHajjar/hotset
+cd hotset
+cargo build --release
+cargo test --workspace
+```
+
+The repository pins its toolchain in `rust-toolchain.toml`. The candle
+example and the Python bindings are separate crates:
+
+```sh
+cargo build --release --manifest-path examples/candle/Cargo.toml
+pip install ./bindings/python
+```

@@ -1,0 +1,4 @@
+5 tokens (4 decode) in 1 sequences, provenance teacher_forced
+reuse@d: share of decode selections whose expert the same sequence selected in the previous d tokens
+block experts top_k  accesses  reuse@1  reuse@4 reuse@16 reuse@64  top10% entropy
+    5       4     1         4    0.250    0.500    0.500    0.500   0.500   0.750

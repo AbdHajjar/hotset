@@ -1,0 +1,14 @@
+arch         qwen3moe
+blocks       4 (3 with experts)
+dense blocks 0
+experts      4.42 MiB
+dense        799.00 KiB
+fingerprint  68f4d2272294ac9742a5eb78165b353f91d3a8b367b217a92dd45c33ff276c35
+
+block  experts  top_k  expert size  parts
+1      8        2      188.50 KiB   gate q8_0 68.00 KiB, up q8_0 68.00 KiB, down q6_K 52.50 KiB
+2      8        2      188.50 KiB   gate q8_0 68.00 KiB, up q8_0 68.00 KiB, down q6_K 52.50 KiB
+3      8        2      188.50 KiB   gate q8_0 68.00 KiB, up q8_0 68.00 KiB, down q6_K 52.50 KiB
+
+size class   blocks
+188.50 KiB   1-3

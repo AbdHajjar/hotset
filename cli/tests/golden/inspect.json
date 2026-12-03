@@ -1,0 +1,117 @@
+{
+  "arch": "qwen3moe",
+  "n_blocks": 4,
+  "moe_layers": [
+    {
+      "block": 1,
+      "n_experts": 8,
+      "top_k": 2,
+      "parts": [
+        {
+          "kind": "gate",
+          "file": 0,
+          "tensor_offset": 221984,
+          "expert_stride": 69632,
+          "dtype": "q8_0",
+          "size_derived": false
+        },
+        {
+          "kind": "up",
+          "file": 0,
+          "tensor_offset": 779040,
+          "expert_stride": 69632,
+          "dtype": "q8_0",
+          "size_derived": false
+        },
+        {
+          "kind": "down",
+          "file": 0,
+          "tensor_offset": 1336096,
+          "expert_stride": 53760,
+          "dtype": "q6_K",
+          "size_derived": false
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "n_experts": 8,
+      "top_k": 2,
+      "parts": [
+        {
+          "kind": "gate",
+          "file": 0,
+          "tensor_offset": 1968416,
+          "expert_stride": 69632,
+          "dtype": "q8_0",
+          "size_derived": false
+        },
+        {
+          "kind": "up",
+          "file": 0,
+          "tensor_offset": 2525472,
+          "expert_stride": 69632,
+          "dtype": "q8_0",
+          "size_derived": false
+        },
+        {
+          "kind": "down",
+          "file": 0,
+          "tensor_offset": 3082528,
+          "expert_stride": 53760,
+          "dtype": "q6_K",
+          "size_derived": false
+        }
+      ]
+    },
+    {
+      "block": 3,
+      "n_experts": 8,
+      "top_k": 2,
+      "parts": [
+        {
+          "kind": "gate",
+          "file": 0,
+          "tensor_offset": 3714848,
+          "expert_stride": 69632,
+          "dtype": "q8_0",
+          "size_derived": false
+        },
+        {
+          "kind": "up",
+          "file": 0,
+          "tensor_offset": 4271904,
+          "expert_stride": 69632,
+          "dtype": "q8_0",
+          "size_derived": false
+        },
+        {
+          "kind": "down",
+          "file": 0,
+          "tensor_offset": 4828960,
+          "expert_stride": 53760,
+          "dtype": "q6_K",
+          "size_derived": false
+        }
+      ]
+    }
+  ],
+  "dense_blocks": [
+    0
+  ],
+  "dense_bytes": 818176,
+  "dense_read_bytes": 818176,
+  "fingerprint": "68f4d2272294ac9742a5eb78165b353f91d3a8b367b217a92dd45c33ff276c35",
+  "expert_bytes": 4632576,
+  "size_classes": [
+    {
+      "expert_bytes": 193024,
+      "blocks": [
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "full_hash": "118e5338552f9a569fdcce2a7ed7ce62c54ae5da7523cd3207461d17c694f0f9"
+}

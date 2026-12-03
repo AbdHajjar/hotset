@@ -1,0 +1,32 @@
+[package]
+name = "hotset-capi"
+description = "C ABI over the hotset runtime."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+hotset-hw = { version = "0.1.0", path = "../hw" }
+hotset-model = { version = "0.1.0", path = "../model" }
+hotset-pack = { version = "0.1.0", path = "../pack" }
+hotset-plan = { version = "0.1.0", path = "../plan" }
+hotset-runtime = { version = "0.1.0", path = "../runtime" }
+hotset-sim = { version = "0.1.0", path = "../sim" }
+hotset-trace = { version = "0.1.0", path = "../trace" }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+
+[dev-dependencies]
+hotset-synth = { path = "../synth" }

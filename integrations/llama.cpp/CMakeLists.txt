@@ -1,0 +1,26 @@
+cmake_minimum_required(VERSION 3.21)
+project(hotset_llama C CXX)
+
+set(LLAMA_CPP_DIR "" CACHE PATH "llama.cpp source tree")
+set(HOTSET_CAPI "" CACHE FILEPATH "hotset_capi library to link: hotset_capi.dll.lib, libhotset_capi.so or .dylib")
+if(NOT LLAMA_CPP_DIR OR NOT HOTSET_CAPI)
+    message(FATAL_ERROR "set LLAMA_CPP_DIR to a llama.cpp checkout and HOTSET_CAPI to the built hotset_capi library")
+endif()
+
+set(CMAKE_CXX_STANDARD 17)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+foreach(opt LLAMA_BUILD_TESTS LLAMA_BUILD_TOOLS LLAMA_BUILD_EXAMPLES LLAMA_BUILD_SERVER LLAMA_BUILD_APP
+            LLAMA_BUILD_COMMON LLAMA_OPENSSL LLAMA_CURL)
+    set(${opt} OFF CACHE BOOL "" FORCE)
+endforeach()
+add_subdirectory(${LLAMA_CPP_DIR} llama.cpp EXCLUDE_FROM_ALL)
+
+add_library(hotset_llama STATIC hotset_llama.cpp)
+target_include_directories(hotset_llama PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../crates/capi/include)
+target_link_libraries(hotset_llama PUBLIC llama ggml ${HOTSET_CAPI})
+
+add_executable(hotset-generate generate.cpp)
+target_link_libraries(hotset-generate PRIVATE hotset_llama)
+if(WIN32)
+    target_link_libraries(hotset-generate PRIVATE psapi)
+endif()

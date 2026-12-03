@@ -1,0 +1,31 @@
+[package]
+name = "hotset-capture"
+description = "Records routing traces from llama.cpp."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Builds llama.cpp from source (CMake, a C++ compiler and libclang needed).
+llama = ["dep:llama-cpp-sys-2"]
+
+[dependencies]
+blake3 = "1.8.7"
+hotset-model = { version = "0.1.0", path = "../model" }
+hotset-trace = { version = "0.1.0", path = "../trace" }
+llama-cpp-sys-2 = { version = "=0.1.161", default-features = false, optional = true }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+
+[dev-dependencies]
+hotset-synth = { path = "../synth" }

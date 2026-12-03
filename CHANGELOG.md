@@ -1,0 +1,181 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
+adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-03
+
+### Added
+
+- Cargo workspace with the crates `hotset-model`, `hotset-trace`, `hotset-hw`,
+  `hotset-sim`, `hotset-plan`, `hotset-pack`, `hotset-runtime`,
+  `hotset-capture`, `hotset-capi` and the `hotset` binary.
+- `hotset-synth`, a test-only writer for small GGUF v2/v3 files with stacked or
+  fused expert tensors, mixed quantization types and split files.
+- `hotset-model` reads GGUF v2/v3 headers, including split files, and
+  derives the MoE layout: expert tensors per block, the byte offset and stride
+  of each expert, dense bytes, size classes and a BLAKE3 fingerprint of the
+  headers. Tensors of unknown types are sized from the offset gap and marked as
+  derived.
+- `hotset inspect <model.gguf>` prints that layout as a table or, with
+  `--json`, as JSON; `--full-hash` also hashes the tensor data.
+- `hotset-trace` stores routing traces in `.hst`, a chunked, zstd-compressed
+  columnar format with an index, and as plain JSONL. Both readers validate
+  every token: positions per sequence, expert ids, duplicates, layer widths.
+- Importers for moe-speed-of-light trace directories, moe-cache-lab routing
+  JSONL (v1, and v2 single-stage decoder traces) and Megatron-Core router
+  traces. Each binds the trace to a GGUF model and rejects mismatches.
+- `hotset import`, `hotset analyze` (expert reuse within 1/4/16/64 tokens,
+  top-tenth share and entropy per layer), `hotset split` (holdout of every
+  n-th sequence per domain) and `hotset export-jsonl`.
+- `hotset-sim` replays a trace's decode micro-batches against fast-tier pools
+  (one per layer, or one per expert size class) and counts hits, misses and
+  admissions for static pinning, LRU, LFU, decayed LFU and Belady MIN, with
+  fetch or bypass miss semantics. Property tests check MIN against exhaustive
+  search; a criterion benchmark measures replay throughput.
+- `hotset simulate` reports every policy against MIN for a byte budget, as a
+  table or JSON; static pins can come from a separate training trace.
+- `hotset-model` counts the dense bytes one decode token reads: one row of
+  the token embedding instead of the whole matrix, unless the output head
+  reuses it.
+- `hotset-hw` reads and writes hardware profiles in TOML: tiers with capacity,
+  read bandwidth or a throughput curve over request size and queue depth,
+  latency and provenance, links between tiers, and calibration runs. The
+  profile fingerprint covers the hardware, not the runs.
+- `hotset probe` measures RAM read bandwidth and SSD direct-read throughput
+  and latency on Linux, macOS and Windows, and refuses directories in RAM.
+- `hotset-sim` predicts decode time from replay counts and tier bandwidths,
+  and computes a speed-of-light bound for pools of one expert size; a
+  property test checks that no policy beats it under either semantics.
+- `hotset simulate --hw` reports predicted tok/s per policy and its share of
+  the bound; `hotset calibrate` appends measured runs to the profile, whose
+  ratios then band the predictions.
+- Decayed LFU takes an admission ratio: under bypass, a miss replaces the
+  victim only if its decayed count is at least that many times the victim's
+  (`hotset simulate --admit`).
+- `hotset-plan` plans static pins for a byte budget: greedy by request count,
+  or whole MoE blocks chosen exactly; a property test checks the block planner
+  against exhaustive search. Plans are scored on a training and a holdout
+  trace and next to the best `--n-cpu-moe` setting for the same budget.
+- `hotset plan` writes a plan as JSON; `hotset export` turns it into
+  llama.cpp arguments (`-ngl all` and one `-ot` override) or a per-expert pin
+  list.
+- `hotset evolve` evolves a per-layer decayed-LFU cache with admission from a
+  parent plan with a seeded (μ+λ) evolution strategy, scored on the training
+  trace and promoted only if it beats the parent on the holdout trace by more
+  than the calibration band. Plans may carry such a cache; exporters refuse
+  them. `hotset lineage` lists a directory of plans by generation.
+- `hotset capture` (cargo feature `capture`) records a trace by running a
+  JSONL prompt set through llama.cpp d8123504 via `llama-cpp-sys-2`: the
+  model answers each prompt greedily or sampled, or is fed a reference answer
+  (teacher forcing, with a warning). Every micro-batch is checked: each MoE
+  layer must route every token exactly once with `top_k` ids in range.
+  `--dump-node-names` lists the graph nodes of one token.
+- `hotset pack` writes every routed expert of a GGUF model into a pack file,
+  one block per expert aligned to 4096 bytes (`--alignment`), with a
+  per-block BLAKE3 and a hashed index; the model fingerprint ties the pack to
+  its model. `hotset verify-pack` (or `pack --verify`) compares every block
+  byte for byte with the model. `pack` refuses to replace a file that is not
+  a pack.
+- `hotset-runtime` serves experts from a pack: one host slot pool per MoE
+  layer, residency decided by `hotset_sim::Cache` (static pins, LRU, LFU or
+  decayed LFU under fetch), misses read with direct I/O through
+  `hotset_hw::Reader`, and per-layer counters of hits, misses, bytes and read
+  time. Packs aligned below 4096 bytes are refused.
+- `hotset replay-io` drives the runtime with a trace's decode micro-batches
+  under a plan, checks its hits and misses against the simulator and reports
+  the measured read time next to the predicted one.
+- `hotset_hw::Reader` reads batches of aligned blocks with direct I/O through
+  a chosen `Backend`: a persistent thread pool (all platforms), io_uring
+  (Linux) or overlapped reads (Windows), at most `depth` reads in flight.
+- `hotset probe` measures the SSD curve once per backend the OS offers, in
+  batches like a runtime request; each curve point records its backend.
+- `hotset replay-io --backend auto` (the default) uses the backend the
+  profile's curve rates fastest at the largest expert, the rule
+  `hotset_open` follows, and reports every backend's predicted read time;
+  `--backend` names one, `--depth` sets the reads in flight.
+- A criterion benchmark of one all-miss runtime request per backend.
+- `hotset_sim::Cache` serves one pool online, step by step, with the replay's
+  decisions; `Replay::steps` lists the request steps of a pool.
+- `hotset-hw` exports `open_direct` and `read_at` for direct reads.
+- `Replay::resize` changes pool sizes so one replay serves many budget
+  splits.
+- `hotset-capi`, a C ABI over the runtime with a hand-written header:
+  `hotset_open` (backend chosen from the hardware profile), `hotset_find_tensor`,
+  `hotset_route`, `hotset_read_stats`, `hotset_trace_write`, `hotset_close`
+  and `hotset_last_error`. No panic crosses the boundary.
+- `integrations/llama.cpp/`: eval-callback glue that runs llama.cpp's expert
+  matrix multiplications on hotset's slots without patching llama.cpp, and
+  `hotset-generate`, a greedy generator that compares stock and hotset runs
+  token for token and writes the routing trace.
+- `Config::staging` bounds the staging units a layer keeps after its request;
+  `Region::decommit` returns a unit's memory and `Runtime::resident_bytes`
+  reports what is committed.
+- `hotset_sim::compare` replays a trace under every policy and MIN, as
+  `hotset simulate` does; `Tiers::pick` chooses the fast and slow tier of a
+  profile; `Traces::hash` hashes a trace file for a plan.
+- Python bindings in `bindings/python` (PyO3, abi3 wheels for Python 3.9 and
+  later): `hotset.simulate`, `hotset.plan` and `hotset.evolve` return the
+  reports of the matching `--json` commands as dicts and raise
+  `hotset.HotsetError` on bad input.
+- `hotset plan --semantics fetch` (and `semantics="fetch"` in Python)
+  scores a plan as hotset's runtime runs it: experts outside the fast tier
+  are copied in when requested instead of computed in the slow tier, so a
+  probed disk without a compute speed can be the slow tier. The plan file
+  records it, `evolve` keeps the parent's semantics and writes an
+  admission ratio of 0 (admit every miss) under fetch, and `export --target
+  llama-cpp` refuses such a plan. Bypass plans are written as before.
+- `hotset_warning` in the C ABI says when the plan's slots, the model's
+  dense weights and about 1 GiB for the engine do not fit in the memory
+  left at open (available RAM, capped by the cgroup limit on Linux), and
+  names a budget that fits, and when the plan was scored under bypass
+  semantics, for another engine than the runtime; `hotset-generate` prints
+  it.
+  `hotset_hw::usable_memory` reports that memory on Linux and Windows.
+- On Linux the llama.cpp glue releases the model's pages of every expert
+  tensor it serves from slots (`MADV_PAGEOUT`), which llama.cpp's
+  `MAP_POPULATE` read at load.
+- Library entry points the CLI, the C ABI and the Python bindings share:
+  `Runtime::open_model` refuses a pack of another model and stages the
+  model's widest top-k; `Plan::read`, `Plan::placement` (policy and slot
+  counts) and `Traces::read` (trace and its hash) read plan and trace
+  files; `Scope`, `Semantics` and `Planner` parse and print their names.
+  The evolution settings are `hotset_plan::Evolution`.
+- `hotset simulate --prefetch <accuracy>` (and `prefetch=` in Python) times
+  fetch with each layer's misses read ahead while the layer before
+  computes, a share of them predicted right; `Replay::prefetched`. It
+  needs a hardware profile.
+- `Runtime::prefetch(layer, experts)` reads predicted experts into the
+  layer's kept staging units on a second thread while the engine computes;
+  `request` uses them without a read. `LayerStats` counts
+  `read_ahead`, `read_ahead_used` and `ahead_wait_seconds`.
+  `hotset_prefetch` exposes it in the C API, `hotset_stats` the counters.
+  `hotset-generate --prefetch` predicts the next block's experts with its
+  router and reads them ahead; `hotset_llama_new` takes a `prefetch` flag.
+  A failed read ahead turns prefetch off instead of stopping the graph.
+- `hotset_llama_offload` keeps the glue's expert slots in a llama.cpp
+  device buffer and copies routed experts there from hotset's host slots;
+  `hotset-generate --gpu` runs every layer on the GPU with it, and
+  `--gpu --cpu-moe` runs stock llama.cpp with the experts on the CPU.
+- `examples/candle`: a greedy Qwen3-MoE decoder on candle 0.11.1 whose
+  routed experts come from hotset's runtime (`--pack`, `--plan`) or, for
+  comparison, straight from the model file, and multiplies them in place
+  with candle's k-quant kernels; outside the workspace, with its own
+  dependency policy.
+- libFuzzer targets for the GGUF, `.hst`, JSONL, pack and prompt set readers,
+  with seed corpora written by `hotset-synth`, `hotset-trace` and
+  `hotset-pack`.
+- CI on Linux, macOS and Windows: formatting, clippy, tests, MSRV 1.87,
+  `cargo deny`, documentation build, the Python bindings and a one-minute
+  fuzz run.
+- Documentation site built with mdBook from `book/` and published to
+  GitHub Pages: installation, quick start, guides, command-line and file
+  format reference, benchmarks and FAQ.
+- Release workflow: on a `v*` tag it publishes the crates to crates.io and
+  wheels for Linux, macOS and Windows plus an sdist to PyPI.
+
+[Unreleased]: https://github.com/AbdHajjar/hotset/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/AbdHajjar/hotset/releases/tag/v0.1.0

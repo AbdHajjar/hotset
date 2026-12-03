@@ -1,0 +1,104 @@
+# Running a plan
+
+## Write the expert pack
+
+```sh
+hotset pack --model model.gguf --out /mnt/nvme/model.hspack --verify
+hotset verify-pack --model model.gguf --pack /mnt/nvme/model.hspack
+```
+
+A pack stores every routed expert as one aligned block (gate, up and down
+back to back), so the runtime reads an expert with one direct read. The GGUF
+file stays untouched and keeps serving the dense weights. `verify-pack`
+compares every block byte for byte with the model and names the layer,
+expert and projection of the first difference. Put the pack on the drive you
+probed.
+
+## Replay reads without an engine
+
+```sh
+hotset replay-io --model model.gguf --pack model.hspack \
+    --plan plans/gen1.json --trace holdout.hst --hw hw.toml
+```
+
+`replay-io` replays a trace's decode micro-batches through the runtime:
+each MoE layer gets the plan's slots in RAM and every miss is read from the
+pack with direct I/O. The report puts the measured read time next to the
+simulator's prediction and lists the predicted read time of every measured
+backend. Hits and misses must equal the simulator's, or the command fails.
+`--backend` picks the I/O backend (`auto` takes the one the profile rates
+fastest) and `--depth` the reads in flight. This measures reads, not decode
+speed.
+
+## Generate with llama.cpp
+
+`hotset-generate` is a small llama.cpp program that decodes greedily, with
+or without hotset:
+
+```text
+hotset-generate -m MODEL [-p PROMPT] [-n N] [-t THREADS] [-c CTX] [-o TOKENS]
+                [--gpu [--cpu-moe]]
+                [--pack PACK --plan PLAN [--hw PROFILE] [--trace OUT.hst] [--prefetch]]
+```
+
+| option | meaning |
+|---|---|
+| `-n` | tokens to generate (default 128) |
+| `-c` | context size (default 4096) |
+| `-o` | write the generated token ids, one per line |
+| `--pack`, `--plan` | run with hotset; without them it runs stock llama.cpp |
+| `--hw` | hardware profile; reads use the backend it rates fastest |
+| `--trace` | write the run's routing as an `.hst` trace |
+| `--prefetch` | read the experts the next block will likely route while this block computes |
+| `--gpu` | run every layer on a CUDA GPU, with hotset's slots in VRAM |
+| `--cpu-moe` | stock run only: keep expert weights in host memory |
+
+It prints a JSON report with prefill and decode time, decode tokens per
+second, peak working set and, with hotset, requests, hits, misses, bytes
+read, read time and read-ahead counters.
+
+At load, `hotset-generate` prints a warning when the plan leaves too little
+memory beside its slots, with a budget that fits, or when the plan was
+scored for another engine (`bypass` instead of `fetch`).
+
+### Feeding runs back into the plan
+
+`--trace run.hst` records the routing of the run. Merge such traces into the
+next plan's training trace to adapt the plan to the prompts you actually
+run.
+
+### Read-ahead
+
+With `--prefetch`, after routing a block the integration runs the next MoE
+block's router on this block's router input and reads the experts it picks
+on a second thread while the block computes. Routing still comes from the
+model, so the tokens stay the same. On the machines measured so far the
+gain was small (up to 9 %), because reading in the background slowed
+compute almost as much as it saved; see [Benchmarks](../benchmarks.md).
+
+### GPU
+
+`--gpu` needs a CUDA build of llama.cpp. The model's expert weights stay in
+host memory, and `hotset_llama_offload` keeps the plan's slots and a shared
+staging area in VRAM; after each routing, the experts the device lacks are
+copied there from hotset's slots in RAM. `--prefetch` cannot be combined
+with `--gpu`. On a GTX 1650 the GPU path was slower than hotset on the CPU,
+because every miss also crosses PCIe.
+
+## The candle example
+
+`examples/candle` decodes a Qwen3-MoE GGUF greedily on
+[candle](https://github.com/huggingface/candle)'s CPU kernels, with routed
+experts from hotset's runtime or, for comparison, from the memory-mapped
+model file:
+
+```sh
+cargo build --release --manifest-path examples/candle/Cargo.toml
+hotset-candle --model qwen3-30b-a3b.gguf --tokenizer tokenizer.json \
+    --prompt "Explain how a hash map works." -n 64 \
+    --pack qwen.hspack --plan plans/gen0.json --hw hw.toml
+```
+
+candle's k-quant kernels multiply the expert bytes where they lie, in a slot
+or in the mapped file, without a copy. It shows how a Rust engine embeds the
+runtime crate directly.

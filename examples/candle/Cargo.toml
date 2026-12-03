@@ -1,0 +1,19 @@
+[package]
+name = "hotset-candle"
+description = "Qwen3-MoE decode on candle with the routed experts served from hotset's slots."
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/AbdHajjar/hotset"
+publish = false
+
+[dependencies]
+anyhow = "1.0.105"
+candle-core = "0.11.1"
+candle-nn = "0.11.1"
+hotset-hw = { path = "../../crates/hw" }
+hotset-model = { path = "../../crates/model" }
+hotset-plan = { path = "../../crates/plan" }
+hotset-runtime = { path = "../../crates/runtime" }
+memmap2 = "0.9.12"
+tokenizers = { version = "0.23.2", default-features = false, features = ["onig"] }

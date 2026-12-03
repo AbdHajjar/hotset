@@ -1,0 +1,54 @@
+[package]
+name = "hotset-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+blake3 = "1.8.7"
+libfuzzer-sys = "0.4.10"
+hotset-capture = { path = "../crates/capture" }
+hotset-model = { path = "../crates/model" }
+hotset-pack = { path = "../crates/pack" }
+hotset-trace = { path = "../crates/trace" }
+
+# Kept out of the main workspace: it needs nightly and libFuzzer.
+[workspace]
+
+[[bin]]
+name = "gguf"
+path = "fuzz_targets/gguf.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hst"
+path = "fuzz_targets/hst.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "trace_jsonl"
+path = "fuzz_targets/trace_jsonl.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pack"
+path = "fuzz_targets/pack.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "prompts"
+path = "fuzz_targets/prompts.rs"
+test = false
+doc = false
+bench = false
