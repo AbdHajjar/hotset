@@ -16,10 +16,11 @@ it.
 | Disk | consumer NVMe SSD |
 | OS | Windows (native runs); a Linux container with cgroup v2 under Docker (memory-limit runs) |
 | llama.cpp | `d8123504`, built the same way for stock and hotset runs |
-| Models | `gpt-oss-20b-MXFP4.gguf` from ggml-org/gpt-oss-20b-GGUF (commit 41e8a94d), 12.1 GB; Qwen3-30B-A3B Q4_K_M, 18.6 GB (48 blocks of 128 experts, top-8) |
+| Models | `gpt-oss-20b-MXFP4.gguf` from ggml-org/gpt-oss-20b-GGUF (commit 41e8a94d), 12.1 GB; Qwen3-30B-A3B Q4_K_M, 18.6 GB (48 blocks of 128 experts, top-8); OLMoE-1B-7B-0125-Instruct Q4_K_M from allenai/OLMoE-1B-7B-0125-Instruct-GGUF, 4.2 GB (16 blocks of 64 experts, top-8); DeepSeek-V2-Lite-Chat Q4_K_M from mradermacher/DeepSeek-V2-Lite-Chat-GGUF, 10.4 GB (26 MoE blocks of 64 experts, top-6); Mixtral-8x7B-Instruct-v0.1 Q4_K_M from mradermacher/Mixtral-8x7B-Instruct-v0.1-GGUF, 28.4 GB (32 blocks of 8 experts, top-2) |
 
-Plans were made from traces captured with `hotset capture` and split with
-`hotset split --every 5`. The benchmark prompt is not part of any trace.
+Plans were made from traces captured with `hotset capture` (36 prompts in
+6 domains, 128 tokens each) and split with `hotset split --every 5`. The
+benchmark prompt is not part of any trace.
 
 ## Under a memory limit
 
@@ -52,7 +53,7 @@ times; the table gives the range.
 | 5 GB | 0.32 | 2.80 to 3.60 | 1600M |
 
 Under a limit, stock llama.cpp pages expert weights back in from the model
-file on every token. A budget too large for the limit (4096M under 6 GB,
+file on almost every token. A budget too large for the limit (4096M under 6 GB,
 2560M under 5 GB) evicts the dense weights instead; both ran at 0.42 tok/s
 (370ddd6). `hotset-generate` now warns about such a plan at load.
 
@@ -67,6 +68,39 @@ hotset 49088dc, greedy plans without `evolve` (the unlimited run used the
 | 8 GB | 0.158 | 4.26, 4.28 | 4.37 | 4096M |
 | 6 GB | 0.089 | 3.76, 3.80 | 3.79 | 2560M |
 | 5 GB | 0.089 | 3.40, 3.48 | 3.39 | 1600M |
+
+### OLMoE, DeepSeek-V2-Lite and Mixtral
+
+`hotset-generate` built at hotset b4cefa8; plans from `hotset auto` at
+hotset be4fd27, which reserves the KV cache, on the captured trace, which
+it evolves: OLMoE with `--budget 1024M` and `--budget 512M`,
+DeepSeek-V2-Lite with `--memory 6G` and `--memory 4G`, which sized the
+budgets at 2.34 GiB and 346 MiB, Mixtral with `--memory 16G` and
+`--memory 12G`, which sized them at 7.08 GiB and 3.08 GiB. Two runs each,
+one stock run for Mixtral, which took 12 to 14 minutes.
+
+| model | memory limit | stock llama.cpp, tok/s | hotset, tok/s | plan budget | hit rate |
+|---|---|---|---|---|---|
+| OLMoE | none | 23.98 | | | |
+| OLMoE | 3 GB | 0.43, 0.58 | 6.94, 9.25 | 1024M | 60.6 % |
+| OLMoE | 2 GB | 0.32, 0.32 | 7.32, 7.67 | 512M | 43.8 % |
+| DeepSeek-V2-Lite | none | 11.25 | | | |
+| DeepSeek-V2-Lite | 6 GB | 0.27, 0.28 | 3.68, 4.03 | 2.34 GiB | 45.2 % |
+| DeepSeek-V2-Lite | 4 GB | 0.16, 0.18 | 2.25, 2.87 | 346 MiB | 13.2 % |
+| Mixtral 8x7B | 16 GB | 0.17 | 0.68, 0.72 | 7.08 GiB | 38.7 % |
+| Mixtral 8x7B | 12 GB | 0.15 | 0.55, 0.61 | 3.08 GiB | 19.3 % |
+
+Mixtral routes almost uniformly over its 8 experts per block, so its
+plans hit only somewhat more often than the share of experts they keep
+(28 % and 12 %), and every token still reads gigabytes of misses. hotset reads
+them directly instead of paging the whole model back in, which still made
+decode about four times faster than stock.
+
+This DeepSeek-V2-Lite file has no MLA metadata (`key_length_mla`), so
+llama.cpp runs it without MLA and its KV cache holds 1.05 GiB at the default 4096
+tokens of context. Plans that left no room for it ran at 0.71 to 0.91
+tok/s under the same limits, with hit rates up to 61 %: the dense weights
+were evicted. `auto` and the load-time warning now reserve the KV cache.
 
 ### What the profile adds
 
@@ -183,8 +217,19 @@ The greedy plan read 1.51 TiB in 374.2 s against 347.7 s (1.076×).
 
 ### Decode
 
-Predictions count bytes over bandwidth and ignore compute, so on these
-machines they overestimate decode speed: the evolved Qwen plan was
-predicted at 6.47 tok/s on the held-out trace and measured at 3.84 to 4.47
-under 6 GB. Record measured runs with `hotset calibrate` to get the ratio
+Uncalibrated predictions count bytes over bandwidth and treat compute as
+reading the weights from RAM, so they overestimate decode speed. `hotset
+calibrate --model` sets the rate a tier computes from a run with every
+expert in memory: gpt-oss-20b with every expert pinned decoded at 6.587
+tok/s without a limit (Docker, hotset 0.1.0, the memory-limit command
+line), which gave 17.11 GB/s. The evolved gpt-oss plans' predictions on
+the held-out trace, against the runs under a limit above:
+
+| plan | uncalibrated | calibrated | measured |
+|---|---|---|---|
+| 4096M (8 GB) | 7.31 | 5.25 | 5.26 to 5.60 |
+| 2560M (6 GB) | 5.89 | 4.47 | 4.12 to 4.35 |
+| 1600M (5 GB) | 4.88 | 3.87 | 2.80 to 3.60 |
+
+Record measured runs with `hotset calibrate --predicted` to get the ratio
 next to every prediction.

@@ -42,6 +42,10 @@ file on almost every token. hotset keeps a planned set of experts resident
 and reads each miss with one direct read. The gpt-oss plans are evolved
 per-layer caches, the Qwen plans greedy pins; evolving the Qwen plan for
 6 GB raised its hit rate from 39 % to 60 % and decode to 3.84–4.47 tok/s.
+With plans from `hotset auto`, DeepSeek-V2-Lite Q4_K_M (10.4 GB)
+decoded at 3.68–4.03 tok/s under 6 GB (stock 0.27), OLMoE-1B-7B Q4_K_M
+(4.2 GB) at 7.32–7.67 tok/s under 2 GB (stock 0.32) and Mixtral 8x7B
+Q4_K_M (28.4 GB) at 0.68–0.72 tok/s under 16 GB (stock 0.17).
 
 When the whole model fits in RAM, stock llama.cpp is faster (8.31 against
 4.84–5.27 tok/s for Qwen natively on Windows without a limit), and hotset
@@ -146,8 +150,9 @@ details.
 
 ## Status
 
-Version 0.1: every component works end to end and is measured on two
-models, gpt-oss-20b and Qwen3-30B-A3B, on one machine. Formats and APIs may
+Version 0.2: every component works end to end and is measured on five
+models, gpt-oss-20b, Qwen3-30B-A3B, DeepSeek-V2-Lite, OLMoE-1B-7B and
+Mixtral 8x7B, on one machine. Formats and APIs may
 still change before 1.0. The llama.cpp integration is experimental; its GPU
 path is CUDA only and was slower than the CPU path on the GPU measured.
 See [Limitations](https://abdhajjar.github.io/hotset/faq.html).

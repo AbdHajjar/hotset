@@ -13,8 +13,8 @@ workload uses within a fixed budget decodes many times faster. See
 
 When the whole model fits in RAM and the page cache may keep it there.
 Stock llama.cpp then serves every expert from memory, and hotset, which
-reads every miss from disk, is slower (about 4 to 5 tok/s against 8 to 9
-tok/s in the benchmarks). What hotset buys in that case is memory: about
+reads every miss from disk, is slower (about 3.5 to 5 tok/s against 6 to
+9 tok/s in the benchmarks). What hotset buys in that case is memory: about
 half the peak working set. `hotset auto` checks this and prints the stock
 command when the model fits.
 
@@ -37,18 +37,22 @@ and llama.cpp part after some tokens for the same reason.
 
 GGUF models whose MoE blocks store experts as stacked tensors
 (`ffn_{gate,up,down}_exps` or `ffn_gate_up_exps`). Measured end to end:
-gpt-oss-20b and Qwen3-30B-A3B. `hotset capture` finds the routing node by
-its name in llama.cpp's graph; `--dump-node-names` helps add architectures
-that name it differently.
+gpt-oss-20b, Qwen3-30B-A3B, OLMoE-1B-7B, DeepSeek-V2-Lite and Mixtral
+8x7B. Mixtral routes almost uniformly over its 8 experts per block, so a
+plan hits only somewhat more often than the share of experts it keeps;
+under 12 and 16 GB it still decoded about four times faster than stock
+llama.cpp, at 0.55 to 0.72 tok/s. `hotset capture` finds
+the routing node by its name in llama.cpp's graph; `--dump-node-names`
+helps add architectures that name it differently.
 
 ## How accurate are the predictions?
 
 Uncalibrated predictions count bytes over bandwidth and treat compute as
 reading the weights from RAM, which overestimates decode speed: the evolved
 gpt-oss-20b plans were predicted at 7.31, 5.89 and 4.88 tok/s and measured
-at 5.59, 4.25 and 3.41. With the compute rate set by `hotset calibrate
---model` from a run with every expert in memory, the same plans were
-predicted at 5.25, 4.47 and 3.87, within 13 %. Read times predicted by the
+at 5.26 to 5.60, 4.12 to 4.35 and 2.80 to 3.60. With the compute rate set
+by `hotset calibrate --model` from a run with every expert in memory, the
+same plans were predicted at 5.25, 4.47 and 3.87. Read times predicted by the
 profile were within 8 % of `replay-io`'s measurements. Record measured runs
 with `hotset calibrate --predicted` to see the ratio next to every
 prediction.
