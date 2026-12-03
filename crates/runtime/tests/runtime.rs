@@ -427,6 +427,8 @@ fn a_read_ahead_is_used_once_and_goes_to_kept_staging_units() {
     let index = rt.pack().clone();
     let unit = rt.slots(0).stride as u64;
     let slots = 3 * unit;
+    assert_eq!(rt.resident_bytes(), slots);
+    assert_eq!(rt.kept_bytes(), slots + 3 * 2 * unit);
     rt.request(0, &[5]).unwrap();
     // Two of three guesses fit the kept units; 9 is resident in no layer 1
     // slot yet.

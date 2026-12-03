@@ -410,6 +410,15 @@ impl Runtime {
             .sum()
     }
 
+    /// Bytes of slots and kept staging units: what decode keeps committed
+    /// once every layer has run.
+    pub fn kept_bytes(&self) -> u64 {
+        self.layers
+            .iter()
+            .map(|l| (l.role.len() * l.units.unit()) as u64)
+            .sum()
+    }
+
     /// Counters per MoE layer since [`Runtime::open`]; pin loading excluded.
     pub fn stats(&self) -> &[LayerStats] {
         &self.stats
