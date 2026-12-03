@@ -24,11 +24,12 @@ computes.
 
 ## Results
 
-Decode speed under a container memory limit, Ryzen 9 5950X, Docker
-Desktop's WSL2 VM (Linux 6.18, cgroup v2, page cache counted against the
-limit), llama.cpp `d8123504`, `hotset-generate -t 16 -n 128`, 128 greedy
-tokens, the page cache dropped before each run. Ranges are over repeated
-runs. Every run produced the same tokens as stock llama.cpp without a limit.
+Decode speed under a container memory limit on a 16-core desktop with a
+consumer NVMe SSD, in a Linux container under Docker (cgroup v2, page cache
+counted against the limit), llama.cpp `d8123504`,
+`hotset-generate -t 16 -n 128`, 128 greedy tokens, the page cache dropped
+before each run. Ranges are over repeated runs. Every run produced the same
+tokens as stock llama.cpp without a limit.
 
 | memory limit | Qwen3-30B-A3B Q4_K_M (18.6 GB), stock | hotset | gpt-oss-20b MXFP4 (12.1 GB), stock | hotset |
 |---|---|---|---|---|

@@ -10,11 +10,11 @@ it.
 
 | | |
 |---|---|
-| CPU | AMD Ryzen 9 5950X (16 cores, 32 threads, AVX2) |
+| CPU | 16-core desktop CPU with AVX2 |
 | RAM | 64 GB |
-| GPU | NVIDIA GTX 1650 4 GiB, PCIe 3.0 x16 (GPU runs only) |
-| Disk | SanDisk Extreme 1TB NVMe |
-| OS | Windows 11 (native runs); Docker Desktop's WSL2 VM, Linux 6.18.58.1, cgroup v2, 25 GB, 32 CPUs (memory-limit runs) |
+| GPU | entry-level 4 GiB GPU on PCIe 3.0 x16 (GPU runs only) |
+| Disk | consumer NVMe SSD |
+| OS | Windows (native runs); a Linux container with cgroup v2 under Docker (memory-limit runs) |
 | llama.cpp | `d8123504`, built the same way for stock and hotset runs |
 | Models | `gpt-oss-20b-MXFP4.gguf` from ggml-org/gpt-oss-20b-GGUF (commit 41e8a94d), 12.1 GB; Qwen3-30B-A3B Q4_K_M, 18.6 GB (48 blocks of 128 experts, top-8) |
 
@@ -94,7 +94,7 @@ When the whole model fits in the page cache, stock llama.cpp is faster:
 every hotset miss is a read from disk, while stock reads from RAM. What
 hotset buys there is memory.
 
-Native Windows, pack on the SanDisk drive, 16 threads.
+Native Windows, pack on the NVMe SSD, 16 threads.
 
 | model | run | tok/s | peak working set |
 |---|---|---|---|
@@ -164,7 +164,7 @@ set is the token embedding, which the example keeps as f32.
 
 ### Static placement in llama.cpp
 
-GTX 1650, llama.cpp b12728 (win-cuda-12.4), gpt-oss-20b. The profile was
+The 4 GiB GPU, llama.cpp b12728 (win-cuda-12.4), gpt-oss-20b. The profile was
 calibrated on `llama-bench -p 0 -n 128 -r 5 -t 16 -ngl -1 -ncmoe N` for
 N = 24 and 22 only (11.20 and 13.01 tok/s, 0.58 to 0.63 of the uncalibrated
 prediction). Plans with three and four expert blocks on the GPU were then
@@ -177,7 +177,7 @@ about 4 %.
 
 `hotset replay-io` with the evolved gpt-oss plan on the held-out trace
 (2089 decode tokens, depth 16, hotset 0.1.0, native Windows, pack on the
-SanDisk drive) read 1016 GiB in 250.3 s against a predicted 236.1 s
+NVMe SSD) read 1016 GiB in 250.3 s against a predicted 236.1 s
 (1.060×) with the overlapped backend, and in 254.3 s with the thread pool.
 The greedy plan read 1.51 TiB in 374.2 s against 347.7 s (1.076×).
 

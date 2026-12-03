@@ -82,8 +82,8 @@ compute almost as much as it saved; see [Benchmarks](../benchmarks.md).
 host memory, and `hotset_llama_offload` keeps the plan's slots and a shared
 staging area in VRAM; after each routing, the experts the device lacks are
 copied there from hotset's slots in RAM. `--prefetch` cannot be combined
-with `--gpu`. On a GTX 1650 the GPU path was slower than hotset on the CPU,
-because every miss also crosses PCIe.
+with `--gpu`. On the 4 GiB GPU measured, the GPU path was slower than
+hotset on the CPU, because every miss also crosses PCIe.
 
 ## The candle example
 

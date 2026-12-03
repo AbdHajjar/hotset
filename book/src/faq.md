@@ -57,8 +57,9 @@ at most 9 %.
 
 ## Why is the GPU path slower?
 
-On a GTX 1650 over PCIe 3.0, every miss is read from disk into RAM and then
-copied to the GPU, and the copies took more than a third of decode time.
+On the 4 GiB GPU over PCIe 3.0 that was measured, every miss is read from
+disk into RAM and then copied to the GPU, and the copies took more than a
+third of decode time.
 A GPU with more VRAM and a faster link may behave differently; this has not
 been measured.
 
