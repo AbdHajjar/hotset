@@ -6,6 +6,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- `hotset_open` takes the engine's context size as a last argument, and
+  its memory warning sizes the KV cache for it instead of 4096 tokens (0
+  keeps 4096). hotset-generate passes `-c`. C callers must add the
+  argument.
+- `hotset calibrate-compute` sets a tier's compute rate; it replaces
+  `hotset calibrate --model`, so `calibrate` only records runs.
+- `hotset auto` and the warning of `hotset_open` reserve memory by the same
+  rule, now in `hotset-runtime` (`reserve`, `staging_bytes`,
+  `ENGINE_HEADROOM`, `DEFAULT_CONTEXT`).
+
 ## [0.2.1] - 2026-12-04
 
 ### Fixed
