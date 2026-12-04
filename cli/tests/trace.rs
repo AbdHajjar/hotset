@@ -492,6 +492,25 @@ fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
             ),
         "{err}"
     );
+    // A trace of another model fails before the probe and the split.
+    let fresh = dir.join("fresh");
+    let wrong = hotset(&[
+        "auto".as_ref(),
+        "--model".as_ref(),
+        other.as_os_str(),
+        "--trace".as_ref(),
+        trace.as_os_str(),
+        "--dir".as_ref(),
+        fresh.as_os_str(),
+        "--budget".as_ref(),
+        budget.as_ref(),
+    ]);
+    let err = String::from_utf8_lossy(&wrong.stderr);
+    assert!(
+        !wrong.status.success() && err.contains("record a trace with this model"),
+        "{err}"
+    );
+    assert!(!fresh.exists());
     // hotset-generate refuses `-c 0`, so auto must not print it.
     let zero = hotset(&[
         "auto".as_ref(),

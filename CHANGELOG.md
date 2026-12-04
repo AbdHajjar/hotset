@@ -27,6 +27,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A failed `hotset_route` leaves the handle usable unless a read failed;
   after a failed read later calls report that read instead of a generic
   "failed midway" message.
+- `hotset auto` checks the trace against the model before it probes the
+  drive and splits the trace, so a trace of another model no longer
+  overwrites the last run's train and holdout files; the error says how
+  to fix it.
 
 ## [0.3.0] - 2026-12-04
 

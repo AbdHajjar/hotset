@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context as _, bail};
+use anyhow::{Context as _, anyhow, bail};
 use hotset_model::ModelLayout;
 use hotset_runtime::{reserve, staging_bytes};
 use hotset_sim::Semantics;
@@ -25,6 +25,15 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
     let dir = args.dir;
     let layout = ModelLayout::open(args.model)
         .with_context(|| format!("reading {}", args.model.display()))?;
+    // Before the probe and before the split overwrites the last run's files.
+    hotset_trace::hst::read(args.trace)?
+        .check_model(&layout)
+        .map_err(|e| {
+            anyhow!(
+                "{}: {e}; record a trace with this model (`hotset capture`) or pass the model the trace was recorded on",
+                args.trace.display()
+            )
+        })?;
     let budget = match args.budget {
         Some(b) => b,
         None => {
@@ -135,12 +144,16 @@ fn budget(
     let spare = usable.saturating_sub(reserve(staging, layout.dense_bytes, kv));
     if spare == 0 {
         bail!(
-            "{} of memory leaves nothing for experts beside {} of dense weights, {} of staging and {} of KV cache for {context} tokens; pass --budget, a smaller --context{}",
+            "{} of memory leaves nothing for experts beside {} of dense weights, {} of staging and {} of KV cache for {context} tokens; pass {}",
             bytes(usable),
             bytes(layout.dense_bytes),
             bytes(staging),
             bytes(kv),
-            if given { " or a larger --memory" } else { "" }
+            if given {
+                "--budget, a smaller --context or a larger --memory"
+            } else {
+                "--budget or a smaller --context"
+            }
         );
     }
     Ok(spare)
