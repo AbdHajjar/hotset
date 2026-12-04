@@ -21,7 +21,7 @@
 
 use std::fs;
 use std::io::{Read, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use ruzstd::decoding::StreamingDecoder;
 use ruzstd::encoding::{CompressionLevel, compress_to_vec};
@@ -37,13 +37,52 @@ const INDEX_ENTRY: usize = 20;
 const TAIL: usize = 16;
 
 /// Writes `trace` to the file at `path`.
+///
+/// Writes `<path>.tmp` first and renames it once complete, so `path` is
+/// either the old file or the new trace. An existing `<path>.tmp` is
+/// replaced only if an interrupted write left it.
 pub fn write(path: &Path, trace: &Trace) -> Result<(), Error> {
-    // Validate before truncating an existing file.
-    trace.validate()?;
-    let file = fs::File::create(path).map_err(|source| Error::Io {
+    let io = |path: &Path, source| Error::Io {
         path: path.into(),
         source,
-    })?;
+    };
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(".tmp");
+    let tmp = PathBuf::from(tmp);
+    let file = create_new(&tmp).map_err(|e| io(&tmp, e))?;
+    let result =
+        write_file(file, trace).and_then(|()| fs::rename(&tmp, path).map_err(|e| io(path, e)));
+    if result.is_err() {
+        // Best effort: the error that matters is the one being returned.
+        let _ = fs::remove_file(&tmp);
+    }
+    result
+}
+
+/// Creates `tmp`, replacing only a file an interrupted write left: shorter
+/// than the magic or starting with it.
+fn create_new(tmp: &Path) -> std::io::Result<fs::File> {
+    match fs::File::create_new(tmp) {
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+            let mut head = [0; 8];
+            let ours = match fs::File::open(tmp).and_then(|mut f| f.read_exact(&mut head)) {
+                Ok(()) => &head == MAGIC,
+                Err(e) => e.kind() == std::io::ErrorKind::UnexpectedEof,
+            };
+            if !ours {
+                return Err(std::io::Error::new(
+                    e.kind(),
+                    "the file exists and was not left by a trace write; move it away and run again",
+                ));
+            }
+            fs::File::create(tmp)
+        }
+        created => created,
+    }
+}
+
+/// Writes `trace` to `file` and closes it.
+fn write_file(file: fs::File, trace: &Trace) -> Result<(), Error> {
     let mut out = std::io::BufWriter::new(file);
     write_to(&mut out, trace)?;
     out.flush()?;

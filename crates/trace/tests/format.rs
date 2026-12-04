@@ -1,5 +1,7 @@
 //! Round trips through `.hst` and JSONL, validation and the split.
 
+use std::fs;
+
 use hotset_trace::{
     Error, LayerMeta, Meta, Phase, Provenance, Sequence, Tokens, Trace, hst, jsonl, split,
 };
@@ -207,6 +209,58 @@ fn writing_an_invalid_trace_fails_before_any_byte_is_written() {
     let mut bytes = Vec::new();
     assert!(hst::write_to(&mut bytes, &t).is_err());
     assert!(bytes.is_empty());
+}
+
+#[test]
+fn a_write_failing_after_its_checks_keeps_the_old_trace() {
+    let dir = std::env::temp_dir().join(format!("hotset-trace-{}-keep", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("t.hst");
+    let old = trace(&[(8, 2)], 1, 3, |i, _| i);
+    hst::write(&path, &old).unwrap();
+    // Valid, but one token holds more routing data than a chunk allows.
+    let huge = trace(&[(1 << 16, 1 << 16); 513], 0, 0, |_, _| 0);
+
+    let err = hst::write(&path, &huge).unwrap_err();
+
+    assert!(err.to_string().contains("bytes of routing data"), "{err}");
+    assert_eq!(hst::read(&path).unwrap(), old);
+    assert!(!dir.join("t.hst.tmp").exists());
+}
+
+#[test]
+fn a_write_fails_without_touching_a_file_named_like_its_temp() {
+    let dir = std::env::temp_dir().join(format!("hotset-trace-{}-tmp", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("t.hst");
+    let tmp = dir.join("t.hst.tmp");
+    fs::write(&tmp, b"someone else's file").unwrap();
+
+    let err = hst::write(&path, &trace(&[(8, 2)], 1, 3, |i, _| i)).unwrap_err();
+
+    assert!(
+        matches!(&err, Error::Io { path, .. } if *path == tmp),
+        "{err}"
+    );
+    assert_eq!(fs::read(&tmp).unwrap(), b"someone else's file");
+    assert!(!path.exists());
+}
+
+#[test]
+fn a_write_replaces_the_temp_an_interrupted_write_left() {
+    let dir = std::env::temp_dir().join(format!("hotset-trace-{}-stale", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("t.hst");
+    let t = trace(&[(8, 2)], 1, 3, |i, _| i);
+    let mut partial = Vec::new();
+    hst::write_to(&mut partial, &t).unwrap();
+    partial.truncate(20);
+    fs::write(dir.join("t.hst.tmp"), &partial).unwrap();
+
+    hst::write(&path, &t).unwrap();
+
+    assert_eq!(hst::read(&path).unwrap(), t);
+    assert!(!dir.join("t.hst.tmp").exists());
 }
 
 #[test]
