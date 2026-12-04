@@ -656,7 +656,8 @@ fn whole(model: &ModelLayout, pick: impl Fn(usize) -> bool) -> Vec<Vec<u16>> {
         .enumerate()
         .map(|(l, layer)| {
             if pick(l) {
-                (0..=u16::try_from(layer.n_experts - 1).expect("layouts hold 1 to 65536 experts"))
+                (0..layer.n_experts)
+                    .map(|e| u16::try_from(e).expect("expert ids are u16"))
                     .collect()
             } else {
                 Vec::new()
