@@ -117,7 +117,7 @@ are examples; `hotset probe` writes the measured ones.
 | `fast`, `slow`, `budget` | the tiers and the fast-tier byte budget for routed experts |
 | `semantics` | `fetch` (hotset runtime) or `bypass` (llama.cpp) |
 | `traces` | hashes of the training and held-out traces |
-| `pinned` | `[layer, expert]` pairs that stay in the fast tier |
+| `pinned` | `[block, expert]` pairs that stay in the fast tier |
 | `cache` | evolved plans only: decayed-LFU half-life, admission ratio and slots per MoE layer |
 | `fitness` | predicted speed, hit rate and share of the bound on each trace, for the plan and for the block baseline; `band` is the calibration range when the profile has runs |
 

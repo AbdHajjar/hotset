@@ -44,7 +44,8 @@ if outcome["promoted"]:
 ## Functions
 
 Budgets are bytes. Paths can be strings or `pathlib.Path`. Keyword
-arguments mirror the options of the command of the same name.
+arguments mirror the options of the command of the same name;
+`pins_from` is `--profile` there.
 
 ### `simulate(trace, model, budget, *, ...)`
 
@@ -62,9 +63,10 @@ Replays a trace under every cache policy and Belady's MIN.
 | `fast`, `slow` | `None` | tier names; the profile's first two when `None` |
 
 Returns a dict with `budget`, `scope`, `semantics`, `pools`, `policies`,
-`hardware`, `static_pins_from` and, when set, `prefetch`. Each row of
-`policies` has `policy`, `requests`, `hits`, `misses`, `admissions`,
-`bytes_moved`, `timing` and, with a calibrated profile, `expected_tps`.
+`static_pins_from`, with `hw` also `hardware`, and, when set, `prefetch`.
+Each row of `policies` has `policy`, `requests`, `hits`, `misses`,
+`admissions`, `bytes_moved`, with `hw` also `timing`, and, with a
+calibrated profile, `expected_tps`.
 
 ### `plan(model, hw, train, budget, *, ...)`
 

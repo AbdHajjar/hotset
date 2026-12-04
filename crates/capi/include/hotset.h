@@ -66,9 +66,9 @@ void hotset_close(hotset *h);
 int hotset_find_tensor(const hotset *h, const char *name, hotset_tensor *out);
 
 /* Makes the experts block `block` routed resident and writes the slot of
- * each id to `slots`: 0 on success, -1 on failure. `ids` holds `k` expert
- * ids for each of `n_tokens` tokens, token-major; `slots` has room for as
- * many. The slots stay valid until the next hotset_route. Not
+ * each id to `slots`: 0 on success, -1 on failure or no ids. `ids` holds
+ * `k` expert ids for each of `n_tokens` tokens, token-major; `slots` has
+ * room for as many. The slots stay valid until the next hotset_route. Not
  * thread-safe per handle. */
 int hotset_route(hotset *h, uint32_t block, const int32_t *ids, size_t k,
                  size_t n_tokens, int32_t *slots);

@@ -57,15 +57,21 @@ measured hit rate from 38.9 % (greedy) to 60.2 % and decode speed from
 ## Export to llama.cpp
 
 ```sh
-hotset export plans/gen0.json --model model.gguf --target llama-cpp
+hotset plan --model model.gguf --hw hw.toml --train train.hst \
+    --holdout holdout.hst --budget 2560M --planner layers \
+    --fast gpu --slow ram --semantics bypass --out plans/gpu.json
+hotset export plans/gpu.json --model model.gguf --target llama-cpp
 hotset export plans/gen0.json --model model.gguf --target pin-list
 ```
 
-`--target llama-cpp` prints `-ngl all` and one `-ot` override that keeps the
+The `gpu` tier is one added to the profile by hand, as
+[Hardware profiles](hardware.md) shows. `--target llama-cpp` prints `-ngl all` and one `-ot` override that keeps the
 experts of every unpinned block on the CPU, for a stock llama.cpp with a GPU.
 With batch-1 decode every MoE block reads `top_k` experts per token, so for
 models with equal blocks a `layers` plan is as fast as `--n-cpu-moe` with the
 same number of blocks on the GPU; the difference shows with unequal blocks.
 `--target pin-list` prints every expert and its tier as JSON for other
-engines. llama.cpp cannot run a cache plan, so `export` refuses evolved
-plans; run them with [`hotset-generate`](running.md).
+engines. llama.cpp computes unpinned experts where they live and cannot
+run a cache plan, so `--target llama-cpp` refuses plans made with
+`--semantics fetch` and evolved plans; run those with
+[`hotset-generate`](running.md).

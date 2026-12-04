@@ -51,14 +51,15 @@ hotset-generate -m MODEL [-p PROMPT] [-n N] [-t THREADS] [-c CTX] [-o TOKENS]
 | `--trace` | write the run's routing as an `.hst` trace |
 | `--prefetch` | read the experts the next block will likely route while this block computes |
 | `--gpu` | run every layer on a CUDA GPU, with hotset's slots in VRAM |
-| `--cpu-moe` | stock run only: keep expert weights in host memory |
+| `--cpu-moe` | with `--gpu`: keep expert weights in host memory (always so with `--pack`) |
 
 It prints a JSON report with prefill and decode time, decode tokens per
 second, peak working set and, with hotset, requests, hits, misses, bytes
 read, read time and read-ahead counters.
 
 At load, `hotset-generate` prints a warning when the plan leaves too little
-memory beside its slots, staging, dense weights and KV cache, with a
+memory beside its slots, staging, dense weights, KV cache and about
+1 GiB for the engine, with a
 budget that fits, or when the plan was
 scored for another engine (`bypass` instead of `fetch`). The warning
 sizes the KV cache for the context `-c` sets.

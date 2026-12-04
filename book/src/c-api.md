@@ -66,10 +66,10 @@ hotset_close(h);
 
 | function | purpose |
 |---|---|
-| `hotset_open(model, pack, plan, hw, depth, context)` | opens a runtime; `hw` may be `NULL`; with a profile, reads use the backend it rates fastest on its `ssd` tier; the memory warning sizes the KV cache for `context` tokens (0: 4096) |
+| `hotset_open(model, pack, plan, hw, depth, context)` | opens a runtime; `hw` may be `NULL`; a profile must have an `ssd` tier, and reads use the backend it rates fastest there; the memory warning sizes the KV cache for `context` tokens (0: 4096) |
 | `hotset_warning(h)` | why decode may run slowly (too little memory beside the slots, staging, dense weights and KV cache, a plan scored for another engine), or `NULL` |
 | `hotset_find_tensor(h, name, out)` | slot layout of a stacked expert tensor (`blk.N.ffn_{gate,up,gate_up,down}_exps.weight`) |
-| `hotset_route(h, block, ids, k, n_tokens, slots)` | makes a block's routed experts resident and writes their slots; slots stay valid until the next route |
+| `hotset_route(h, block, ids, k, n_tokens, slots)` | makes a block's routed experts resident and writes their slots; slots stay valid until the next route; fails on no ids |
 | `hotset_prefetch(h, block, ids, n)` | starts reading experts that are not resident; the next route waits for them |
 | `hotset_read_stats(h, out)` | requests, hits, misses, bytes and seconds read, read-ahead counters |
 | `hotset_trace_write(h, file)` | writes every token routed since open as an `.hst` trace |
