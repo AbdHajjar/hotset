@@ -20,8 +20,11 @@ sets another, and the printed command passes it as `-c`. If the whole
 model fits in memory beside the KV cache and 1 GiB, it plans nothing and prints the stock
 command instead: a model that fits runs as fast without hotset. Pass
 `--memory 6G` to plan for a container limit or another machine, or
-`--budget` to choose the budget yourself. The steps below show what it
-does.
+`--budget` to choose the budget yourself. It writes `hw.toml`,
+`train.hst`, `holdout.hst`, `plans/gen0.json`, `plans/gen1.json` (when
+evolving improves the plan) and the pack into `--dir`, and a later run
+reuses the profile and a pack of the same model. The steps below show what
+it does.
 
 ## 1. Record how the model routes
 
@@ -88,13 +91,15 @@ hotset-generate -m model.gguf -p "Your prompt" -n 256 \
 ```
 
 `hotset-generate` warns at load when the plan leaves too little memory for
-the rest of the model and names a budget that fits. `--trace` records the
-routing of the run, which you can add to the next plan's training trace.
+the rest of the model and names a budget that fits. `-t` sets the CPU
+threads; without it llama.cpp uses 4. `--trace` records the routing of the
+run, which can serve as the training trace of the next plan.
 
 ## Choosing a budget
 
-Start from the memory you can give the process, subtract the model's dense
-weights (`hotset inspect model.gguf` prints them) and the KV cache, and
-leave room for the page cache that serves the dense weights. In the
+Start from the memory you can give the process and subtract the model's
+dense weights (`hotset inspect model.gguf` prints them), the KV cache, the
+runtime's staging and about 1 GiB for the engine; `hotset auto --memory`
+does this sum for you. In the
 [benchmarks](benchmarks.md), budgets of 4096M, 2560M and 1600M fit memory
 limits of 8, 6 and 5 GB for both gpt-oss-20b and Qwen3-30B-A3B.

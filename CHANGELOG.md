@@ -37,6 +37,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an unknown suffix.
 - Piping hotset's output into a reader that exits early, such as `head`,
   no longer panics on Unix.
+- `plan --help` says that `--semantics fetch` is the one for
+  hotset-generate; the quickstart lists what `auto` writes and the `-t`
+  option of hotset-generate.
 
 ## [0.3.0] - 2026-12-04
 

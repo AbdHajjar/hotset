@@ -44,6 +44,7 @@ hotset-generate -m MODEL [-p PROMPT] [-n N] [-t THREADS] [-c CTX] [-o TOKENS]
 | option | meaning |
 |---|---|
 | `-n` | tokens to generate (default 128) |
+| `-t` | CPU threads (default: llama.cpp's, 4) |
 | `-c` | context size (default 4096) |
 | `-o` | write the generated token ids, one per line |
 | `--pack`, `--plan` | run with hotset; without them it runs stock llama.cpp |
@@ -66,9 +67,9 @@ sizes the KV cache for the context `-c` sets.
 
 ### Feeding runs back into the plan
 
-`--trace run.hst` records the routing of the run. Merge such traces into the
-next plan's training trace to adapt the plan to the prompts you actually
-run.
+`--trace run.hst` records the routing of the run. Plan from such a trace
+(`--train run.hst`) to adapt the plan to the prompts you actually run.
+hotset has no command to merge it with the captured trace.
 
 ### Read-ahead
 
