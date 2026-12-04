@@ -72,6 +72,21 @@ pub fn analyze(path: &Path, json: bool) -> anyhow::Result<()> {
     Ok(())
 }
 
+pub fn merge(paths: &[PathBuf], out: &Path) -> anyhow::Result<()> {
+    let traces = paths
+        .iter()
+        .map(|p| hst::read(p).with_context(|| format!("reading {}", p.display())))
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    let merged = hotset_trace::merge(&traces)?;
+    hst::write(out, &merged)?;
+    println!(
+        "{} sequences, {} tokens",
+        merged.meta.sequences.len(),
+        merged.tokens.len()
+    );
+    Ok(())
+}
+
 pub fn split(path: &Path, every: u32, train: &Path, holdout: &Path) -> anyhow::Result<()> {
     split_read(&hst::read(path)?, path, every, train, holdout)
 }

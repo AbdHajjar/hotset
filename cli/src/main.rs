@@ -110,6 +110,15 @@ enum Command {
         #[arg(long)]
         holdout: PathBuf,
     },
+    /// Join traces of one model, each input's sequences kept apart.
+    Merge {
+        /// `.hst` traces, in the order their sequences are numbered.
+        #[arg(required = true)]
+        traces: Vec<PathBuf>,
+        /// Output `.hst` file.
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// Replay a trace's decode steps against cache policies and Belady MIN.
     Simulate {
         /// `.hst` trace to replay.
@@ -413,6 +422,7 @@ fn main() -> ExitCode {
             train,
             holdout,
         } => trace::split(&trace, every, &train, &holdout),
+        Command::Merge { traces, out } => trace::merge(&traces, &out),
         Command::Simulate {
             trace,
             model,

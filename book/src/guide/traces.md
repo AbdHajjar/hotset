@@ -55,11 +55,12 @@ JSONL (`cachelab`) and Megatron-Core router traces (`megatron`). Every
 import is checked against the model: its fingerprint, its MoE blocks,
 expert ids and `top_k` must match.
 
-## Analyze and split
+## Analyze, split and merge
 
 ```sh
 hotset analyze oss.hst
 hotset split oss.hst --every 5 --train train.hst --holdout holdout.hst
+hotset merge a.hst b.hst c.hst --out all.hst
 hotset export-jsonl oss.hst --out oss.jsonl
 ```
 
@@ -70,7 +71,9 @@ the experts, and the normalized entropy of expert use. High reuse and high
 concentration mean a small budget can hold most of what a layer needs.
 
 `split` holds out every n-th sequence of each domain, so that plans can be
-evaluated on prompts they were not built from. `export-jsonl` writes a trace
+evaluated on prompts they were not built from. `merge` joins traces of one
+model recorded the same way, for example one hotset-generate run per prompt,
+into one trace with a sequence per input. `export-jsonl` writes a trace
 as plain JSONL for other tools, and `import --from jsonl` reads it back.
 
 ## How many prompts?

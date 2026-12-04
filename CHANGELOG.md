@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `hotset merge` joins traces of one model, such as one hotset-generate
+  run per prompt, into one trace that `hotset split` can divide by
+  sequence.
+
 ### Changed
 
 - Row-gathered lookup tables no longer count as resident dense weights:

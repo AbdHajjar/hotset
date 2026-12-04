@@ -104,6 +104,21 @@ Options:
   -h, --help               Print help
 ```
 
+## `hotset merge`
+
+```text
+Join traces of one model, each input's sequences kept apart
+
+Usage: hotset merge --out <OUT> <TRACES>...
+
+Arguments:
+  <TRACES>...  `.hst` traces, in the order their sequences are numbered
+
+Options:
+      --out <OUT>  Output `.hst` file
+  -h, --help       Print help
+```
+
 ## `hotset export-jsonl`
 
 ```text

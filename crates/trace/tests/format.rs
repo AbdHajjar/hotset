@@ -1,9 +1,9 @@
-//! Round trips through `.hst` and JSONL, validation and the split.
+//! Round trips through `.hst` and JSONL, validation, the split and the merge.
 
 use std::fs;
 
 use hotset_trace::{
-    Error, LayerMeta, Meta, Phase, Provenance, Sequence, Tokens, Trace, hst, jsonl, split,
+    Error, LayerMeta, Meta, Phase, Provenance, Sequence, Tokens, Trace, hst, jsonl, merge, split,
 };
 use proptest::prelude::*;
 
@@ -141,6 +141,24 @@ proptest! {
             train.meta.sequences.len() + holdout.meta.sequences.len(),
             t.meta.sequences.len()
         );
+    }
+
+    #[test]
+    fn merge_keeps_every_token_and_each_input_in_its_own_sequences(t in arb_trace()) {
+        let merged = merge(&[t.clone(), t.clone()]).unwrap();
+        merged.validate().unwrap();
+        let (n, seqs) = (t.tokens.len(), t.meta.sequences.len());
+        prop_assert_eq!(merged.tokens.len(), 2 * n);
+        prop_assert_eq!(merged.meta.sequences.len(), 2 * seqs);
+        let seqs = u32::try_from(seqs).unwrap();
+        for i in 0..n {
+            prop_assert_eq!(merged.tokens.seq[n + i], t.tokens.seq[i] + seqs);
+            for l in 0..t.meta.layers.len() {
+                prop_assert_eq!(merged.experts(l, n + i), t.experts(l, i));
+            }
+        }
+        let last = t.tokens.ubatch.iter().max().copied().unwrap_or(0);
+        prop_assert!(merged.tokens.ubatch[n..].iter().all(|&u| u > last));
     }
 }
 
@@ -302,4 +320,18 @@ fn split_sends_every_nth_sequence_of_each_domain_to_holdout() {
     };
     assert!(empty(1).ends_with("leaves the train part empty"));
     assert!(empty(4).ends_with("leaves the holdout part empty"));
+}
+
+#[test]
+fn merge_rejects_traces_of_different_layers_or_nothing() {
+    let a = trace(&[(8, 2)], 2, 6, |i, _| i);
+    let b = trace(&[(8, 2), (8, 2)], 2, 6, |i, _| i);
+    let Err(Error::Invalid(reason)) = merge(&[a, b]) else {
+        panic!("merged traces of different layers");
+    };
+    assert!(
+        reason.contains("trace 2") && reason.contains("layers"),
+        "{reason}"
+    );
+    assert!(matches!(merge(&[]), Err(Error::Invalid(_))));
 }

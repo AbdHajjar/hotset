@@ -10,6 +10,7 @@ pub mod analyze;
 pub mod hst;
 pub mod import;
 pub mod jsonl;
+mod merge;
 mod split;
 
 use std::io;
@@ -18,6 +19,7 @@ use std::path::PathBuf;
 use hotset_model::ModelLayout;
 use serde::{Deserialize, Serialize};
 
+pub use merge::merge;
 pub use split::split;
 
 /// Why a trace could not be read, written or imported.
