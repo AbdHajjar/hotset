@@ -30,7 +30,8 @@ pub struct ModelLayout {
     /// `per_layer_token_embd`.
     pub dense_read_bytes: u64,
     /// Upper bound of the bytes llama.cpp's KV cache holds per token of
-    /// context, at f16 keys and values in every block at full context;
+    /// context, at f16 keys and values in every attending block at full
+    /// context;
     /// `None` if the metadata lacks the head counts.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub kv_bytes_per_token: Option<u64>,
@@ -312,9 +313,9 @@ impl ModelLayout {
     }
 }
 
-/// Bytes per token of an f16 KV cache over `n_blocks` blocks from the
-/// attention metadata of `files`, counting sliding-window and recurrent
-/// blocks at full context.
+/// Bytes per token of an f16 KV cache over the attending blocks of
+/// `n_blocks` from the attention metadata of `files`, counting
+/// sliding-window blocks at full context.
 fn kv_bytes_per_token(files: &[Gguf], arch: &str, n_blocks: u32) -> Option<u64> {
     let get = |k: &str| files[0].get(&format!("{arch}.{k}"));
     // A key that is present but no scalar, such as per-layer head counts,
@@ -337,9 +338,17 @@ fn kv_bytes_per_token(files: &[Gguf], arch: &str, n_blocks: u32) -> Option<u64> 
             None => head()?,
         }
     };
+    // Hybrid models (llama.cpp's `full_attention_interval`) attend in every
+    // n-th block only; the recurrent rest keep a fixed state per sequence,
+    // left to the engine headroom.
+    let attending = match key("full_attention_interval").ok()? {
+        Some(0) => return None,
+        Some(n) => u64::from(n_blocks) / n,
+        None => u64::from(n_blocks),
+    };
     kv_heads
         .checked_mul(k.checked_add(v)?)?
-        .checked_mul(2 * u64::from(n_blocks))
+        .checked_mul(2 * attending)
 }
 
 /// Split files must be numbered `0..n` of `n`; a single file may omit the keys.

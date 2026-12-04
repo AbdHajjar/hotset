@@ -25,6 +25,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   packs, plans and traces leave their experts out, and `hotset inspect`
   lists them as `mtp blocks`. Before, the C API recorded no token of such
   a model, since those blocks never route.
+- The KV cache estimate of hybrid models with `full_attention_interval`
+  counts only the blocks that attend; the recurrent blocks keep a fixed
+  state. `hotset auto` reserved four times the KV cache of such a model
+  (Qwen4-35B-A3B: 80 instead of 328 MiB at 4096 tokens), and leaves that
+  memory to experts now.
 
 ### Fixed
 

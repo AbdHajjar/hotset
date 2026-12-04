@@ -91,6 +91,12 @@ fn kv_cache_bytes_follow_the_attention_metadata() {
         .kv("qwen3moe.attention.head_count", 4u32)
         .kv("qwen3moe.attention.head_count_kv", 2u32);
     assert_eq!(kv(gqa.clone()), Some(4 * 2 * (16 + 16)));
+    // Hybrid models keep a KV cache only in every n-th block; the others are
+    // recurrent with a fixed state. Of two blocks, block 1 attends.
+    let hybrid = gqa.clone().kv("qwen3moe.full_attention_interval", 2u32);
+    assert_eq!(kv(hybrid), Some(2 * 2 * (16 + 16)));
+    let no_interval = gqa.clone().kv("qwen3moe.full_attention_interval", 0u32);
+    assert_eq!(kv(no_interval), None);
     let sized = gqa
         .kv("qwen3moe.attention.key_length", 192u32)
         .kv("qwen3moe.attention.value_length", 128u32);
