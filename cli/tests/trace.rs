@@ -382,6 +382,7 @@ fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
     let report = auto(&["--budget".as_ref(), budget.as_ref()]);
     assert!(report.contains("using "), "{report}");
     assert_eq!(plan_budget(&report).to_string(), budget);
+    assert!(report.contains(" -c 4096 "), "{report}");
     let pack = out.join("model.hspack");
     ok(&hotset(&[
         "verify-pack".as_ref(),
@@ -421,8 +422,14 @@ fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
         pack.as_os_str(),
     ]));
     // Without --budget this small model fits in memory and needs no plan.
-    let report = auto(&["--memory".as_ref(), "2G".as_ref()]);
+    let report = auto(&[
+        "--memory".as_ref(),
+        "2G".as_ref(),
+        "--context".as_ref(),
+        "8192".as_ref(),
+    ]);
     assert!(report.contains("no plan needed"), "{report}");
+    assert!(report.contains(" -c 8192 "), "{report}");
     assert!(
         report
             .lines()

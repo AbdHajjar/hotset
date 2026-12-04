@@ -12,13 +12,14 @@ Probe the drive, plan an expert cache for the memory this machine can spare and 
 Usage: hotset auto [OPTIONS] --model <MODEL> --trace <TRACE> --dir <DIR>
 
 Options:
-      --model <MODEL>    GGUF model; for split models, the `*-00001-of-*.gguf` file
-      --trace <TRACE>    `.hst` routing trace of prompts like yours
-      --every <EVERY>    Hold out every n-th sequence of each domain to check the plan [default: 5]
-      --dir <DIR>        Directory on the drive that will hold the pack; a `hw.toml` or pack already there is reused
-      --budget <BUDGET>  Expert budget, e.g. `4G`. By default none if the model fits in `--memory` beside the KV cache of a 4096-token context with 1 GiB to spare (stock llama.cpp runs it as fast), else `--memory` less the dense weights, staging, that KV cache and 1 GiB
-      --memory <MEMORY>  Memory the model will run in, e.g. a container limit of `6G`; by default the memory usable now on this machine
-  -h, --help             Print help
+      --model <MODEL>      GGUF model; for split models, the `*-00001-of-*.gguf` file
+      --trace <TRACE>      `.hst` routing trace of prompts like yours
+      --every <EVERY>      Hold out every n-th sequence of each domain to check the plan [default: 5]
+      --dir <DIR>          Directory on the drive that will hold the pack; a `hw.toml` or pack already there is reused
+      --budget <BUDGET>    Expert budget, e.g. `4G`. By default none if the model fits in `--memory` beside the KV cache of `--context` tokens with 1 GiB to spare (stock llama.cpp runs it as fast), else `--memory` less the dense weights, staging, that KV cache and 1 GiB
+      --memory <MEMORY>    Memory the model will run in, e.g. a container limit of `6G`; by default the memory usable now on this machine
+      --context <CONTEXT>  Tokens of context the model will run with; the printed command passes it as `-c` [default: 4096]
+  -h, --help               Print help
 ```
 
 ## `hotset inspect`

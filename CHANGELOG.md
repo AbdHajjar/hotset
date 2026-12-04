@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `hotset auto --context N` plans for an N-token KV cache and passes `-c N`
+  in the command it prints (default 4096).
+
 ### Changed
 
 - `hotset_open` takes the engine's context size as a last argument, and

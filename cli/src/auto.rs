@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, bail};
 use hotset_model::ModelLayout;
-use hotset_runtime::{DEFAULT_CONTEXT, reserve, staging_bytes};
+use hotset_runtime::{reserve, staging_bytes};
 use hotset_sim::Semantics;
 
 use crate::inspect::bytes;
@@ -16,6 +16,7 @@ pub struct Args<'a> {
     pub dir: &'a Path,
     pub budget: Option<u64>,
     pub memory: Option<u64>,
+    pub context: u64,
 }
 
 /// Probes, plans and packs for `model` in `dir`, reusing a profile and a
@@ -32,7 +33,7 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
                 None => hotset_hw::usable_memory()?,
             };
             let model = layout.dense_bytes.saturating_add(layout.expert_bytes());
-            let kv = layout.kv_bytes(DEFAULT_CONTEXT);
+            let kv = layout.kv_bytes(args.context);
             if layout.kv_bytes_per_token.is_none() {
                 println!("KV cache size unknown from the model's metadata; reserving none");
             }
@@ -47,8 +48,9 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
                     bytes(usable)
                 );
                 println!(
-                    "run: hotset-generate -m {} -p \"Your prompt\"",
-                    args.model.display()
+                    "run: hotset-generate -m {} -c {} -p \"Your prompt\"",
+                    args.model.display(),
+                    args.context
                 );
                 return Ok(());
             }
@@ -108,8 +110,9 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
         pack::write(args.model, &pack, hotset_pack::ALIGNMENT, true)?;
     }
     println!(
-        "run: hotset-generate -m {} -p \"Your prompt\" --pack {} --plan {} --hw {}",
+        "run: hotset-generate -m {} -c {} -p \"Your prompt\" --pack {} --plan {} --hw {}",
         args.model.display(),
+        args.context,
         pack.display(),
         plan.display(),
         hw.display()
