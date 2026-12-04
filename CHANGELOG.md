@@ -21,6 +21,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   of `hotset capture`, keeps the existing file instead of leaving it
   truncated; the trace is written to `<file>.tmp` and renamed when
   complete.
+- `hotset pack` and trace writes replace an existing `<out>.tmp` only if
+  an interrupted write left it, and otherwise refuse to start instead of
+  overwriting and then deleting that file.
 
 ## [0.3.0] - 2026-12-04
 

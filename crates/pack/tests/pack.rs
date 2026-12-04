@@ -190,6 +190,38 @@ fn write_refuses_to_replace_a_file_that_is_not_a_pack() {
     assert_eq!(fs::read(&path).unwrap(), before);
 }
 
+#[test]
+fn write_fails_without_touching_a_file_named_like_its_temp() {
+    let dir = scratch_dir("tmp-exists");
+    let path = model(&dir, &Moe::default());
+    let out = dir.join("m.hspack");
+    let tmp = dir.join("m.hspack.tmp");
+    fs::write(&tmp, b"someone else's file").unwrap();
+
+    let err = write(&path, &out, ALIGNMENT).unwrap_err();
+
+    assert!(
+        matches!(&err, Error::Io { path, .. } if *path == tmp),
+        "{err}"
+    );
+    assert_eq!(fs::read(&tmp).unwrap(), b"someone else's file");
+    assert!(!out.exists());
+}
+
+#[test]
+fn write_replaces_the_temp_an_interrupted_write_left() {
+    let dir = scratch_dir("tmp-stale");
+    let path = model(&dir, &Moe::default());
+    let out = dir.join("m.hspack");
+    // An interrupted write leaves the header gap zeroed; the header comes last.
+    fs::write(dir.join("m.hspack.tmp"), [0; 4096]).unwrap();
+
+    write(&path, &out, ALIGNMENT).unwrap();
+
+    verify(&path, &out).unwrap();
+    assert!(!dir.join("m.hspack.tmp").exists());
+}
+
 /// Copies `file`, applies `edit`, and rewrites the footer hash so the edit
 /// reaches the index checks instead of failing the hash.
 fn edited(file: &[u8], edit: impl FnOnce(&mut [u8])) -> Vec<u8> {

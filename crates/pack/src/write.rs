@@ -13,7 +13,8 @@ use crate::{Block, Error, Layer, Pack, Part, source};
 /// Writes `<out>.tmp` first and renames it once header, index and footer are
 /// in place, so `out` is either the old file or a complete pack. An existing
 /// `out` is replaced only if it starts like a pack, so a mistyped path cannot
-/// overwrite the model.
+/// overwrite the model. An existing `<out>.tmp` is replaced only if an
+/// interrupted write left it.
 pub fn write(model: &Path, out: &Path, alignment: u32) -> Result<Pack, Error> {
     format::check_alignment(alignment)?;
     refuse_non_pack(out)?;
@@ -41,13 +42,36 @@ pub fn write(model: &Path, out: &Path, alignment: u32) -> Result<Pack, Error> {
     let mut tmp = out.as_os_str().to_owned();
     tmp.push(".tmp");
     let tmp = PathBuf::from(tmp);
-    let result = write_file(&tmp, &mut pack, &layout, &maps, data_offset)
+    let file = create_new(&tmp).map_err(|e| Error::io(&tmp, e))?;
+    let result = write_file(&tmp, file, &mut pack, &layout, &maps, data_offset)
         .and_then(|()| fs::rename(&tmp, out).map_err(|e| Error::io(out, e)));
     if result.is_err() {
         // Best effort: the error that matters is the one being returned.
         let _ = fs::remove_file(&tmp);
     }
     result.map(|()| pack)
+}
+
+/// Creates `tmp`, replacing only a file an interrupted write left: shorter
+/// than the magic, or starting with the header gap's zeros or a header.
+fn create_new(tmp: &Path) -> io::Result<File> {
+    match File::create_new(tmp) {
+        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
+            let mut head = [0; 6];
+            let ours = match File::open(tmp).and_then(|mut f| f.read_exact(&mut head)) {
+                Ok(()) => head == [0; 6] || &head == b"HSPACK",
+                Err(e) => e.kind() == io::ErrorKind::UnexpectedEof,
+            };
+            if !ours {
+                return Err(io::Error::new(
+                    e.kind(),
+                    "the file exists and was not left by a pack write; move it away and run again",
+                ));
+            }
+            File::create(tmp)
+        }
+        created => created,
+    }
 }
 
 fn refuse_non_pack(out: &Path) -> Result<(), Error> {
@@ -112,13 +136,14 @@ fn index(layout: &ModelLayout, alignment: u32) -> Pack {
 
 fn write_file(
     tmp: &Path,
+    file: File,
     pack: &mut Pack,
     layout: &ModelLayout,
     maps: &[Mmap],
     data_offset: u64,
 ) -> Result<(), Error> {
     let io = |e| Error::io(tmp, e);
-    let mut w = BufWriter::with_capacity(8 << 20, File::create(tmp).map_err(io)?);
+    let mut w = BufWriter::with_capacity(8 << 20, file);
     let mut written = 0;
     for (layer, l) in pack.layers.iter_mut().zip(&layout.moe_layers) {
         let len = layer.expert_bytes();
