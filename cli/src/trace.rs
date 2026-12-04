@@ -73,6 +73,17 @@ pub fn analyze(path: &Path, json: bool) -> anyhow::Result<()> {
 }
 
 pub fn split(path: &Path, every: u32, train: &Path, holdout: &Path) -> anyhow::Result<()> {
+    let input = path
+        .canonicalize()
+        .with_context(|| format!("reading {}", path.display()))?;
+    for out in [train, holdout] {
+        if out.canonicalize().is_ok_and(|out| out == input) {
+            bail!(
+                "{} is both the trace to split and an output of the split; move the trace or write the split elsewhere",
+                out.display()
+            );
+        }
+    }
     let (a, b) = hotset_trace::split(&hst::read(path)?, every)?;
     hst::write(train, &a)?;
     hst::write(holdout, &b)?;

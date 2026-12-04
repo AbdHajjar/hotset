@@ -116,6 +116,20 @@ fn import_analyze_split_and_export_agree_on_one_trace() {
     );
     assert_eq!(hst::read(&holdout).unwrap().tokens.seq, [0, 0, 0, 1, 1, 1]);
 
+    // Splitting the train file into itself would truncate it to half.
+    let before = fs::read(&train).unwrap();
+    let out = hotset(&[
+        "split".as_ref(),
+        train.as_os_str(),
+        "--train".as_ref(),
+        train.as_os_str(),
+        "--holdout".as_ref(),
+        dir.join("other.hst").as_os_str(),
+    ]);
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("both the trace to split"));
+    assert_eq!(fs::read(&train).unwrap(), before);
+
     let exported = ok(&hotset(&["export-jsonl".as_ref(), hst_path.as_os_str()]));
     assert_eq!(
         exported,
