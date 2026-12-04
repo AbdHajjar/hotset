@@ -447,11 +447,16 @@ fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
         .iter()
         .map(|l| top_k.unwrap() * l.expert_bytes())
         .sum();
-    let kv = layout.kv_bytes_per_token.unwrap_or(0) * 4096;
+    let kv = layout.kv_bytes_per_token.unwrap_or(0) * 8192;
     let spare = (layout.expert_bytes() - staging) / 2;
     assert!(spare > 0);
     let memory = ((1 << 30) + layout.dense_bytes + staging + kv + spare).to_string();
-    let report = auto(&["--memory".as_ref(), memory.as_ref()]);
+    let report = auto(&[
+        "--memory".as_ref(),
+        memory.as_ref(),
+        "--context".as_ref(),
+        "8192".as_ref(),
+    ]);
     assert_eq!(plan_budget(&report), spare, "{report}");
     // Too little memory for the dense weights and headroom leaves no budget.
     let short = hotset(&[
@@ -467,9 +472,26 @@ fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
     ]);
     let err = String::from_utf8_lossy(&short.stderr);
     assert!(
-        !short.status.success() && err.contains("KV cache; pass --budget or a larger --memory"),
+        !short.status.success()
+            && err.contains(
+                "KV cache for 4096 tokens; pass --budget, a smaller --context or a larger --memory"
+            ),
         "{err}"
     );
+    // hotset-generate refuses `-c 0`, so auto must not print it.
+    let zero = hotset(&[
+        "auto".as_ref(),
+        "--model".as_ref(),
+        model.as_os_str(),
+        "--trace".as_ref(),
+        trace.as_os_str(),
+        "--dir".as_ref(),
+        out.as_os_str(),
+        "--context".as_ref(),
+        "0".as_ref(),
+    ]);
+    let err = String::from_utf8_lossy(&zero.stderr);
+    assert!(!zero.status.success() && err.contains("--context"), "{err}");
     fs::remove_dir_all(dir).unwrap();
 }
 

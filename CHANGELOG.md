@@ -6,6 +6,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `hotset auto` rejects `--context 0`, which printed a command
+  hotset-generate refuses. hotset-generate now rejects a `-c` below 1
+  before loading the model instead of after.
+- The error of `hotset auto` when no budget fits names the context and
+  suggests a smaller `--context`.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

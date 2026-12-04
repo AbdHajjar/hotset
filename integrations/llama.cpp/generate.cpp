@@ -30,7 +30,7 @@ struct options {
     std::string pack, plan, hw, trace_out;
     int         n_predict = 128;
     int         threads   = 0;
-    int         n_ctx     = 4096;
+    int         n_ctx     = 4096; // keep equal to hotset_runtime::DEFAULT_CONTEXT
     bool        prefetch  = false;
     bool        gpu       = false;
     bool        cpu_moe   = false;
@@ -85,7 +85,7 @@ options parse(int argc, char ** argv) {
         }
     }
     if (o.model.empty() || o.pack.empty() != o.plan.empty() || o.n_predict < 1 || (o.cpu_moe && !o.gpu) ||
-        (o.prefetch && o.gpu)) {
+        (o.prefetch && o.gpu) || o.n_ctx < 1) {
         usage(argv[0]);
     }
     return o;
@@ -179,7 +179,7 @@ int main(int argc, char ** argv) {
     hotset *       h = nullptr;
     hotset_llama * g = nullptr;
     if (!o.pack.empty()) {
-        h = hotset_open(o.model.c_str(), o.pack.c_str(), o.plan.c_str(), o.hw.empty() ? nullptr : o.hw.c_str(), 0, o.n_ctx > 0 ? (size_t) o.n_ctx : 0);
+        h = hotset_open(o.model.c_str(), o.pack.c_str(), o.plan.c_str(), o.hw.empty() ? nullptr : o.hw.c_str(), 0, (size_t) o.n_ctx);
         if (h == nullptr) {
             die(hotset_last_error());
         }

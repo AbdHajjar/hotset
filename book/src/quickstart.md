@@ -14,11 +14,10 @@ hotset auto --model model.gguf --trace own.hst --dir /mnt/nvme/hotset
 `auto` probes the drive holding `--dir`, splits the trace, plans a budget
 that fits the memory available now, evolves the plan, writes the pack and
 prints the `hotset-generate` command that runs it. The budget leaves room
-for the dense weights, staging, the KV cache of a 4096-token context
-(`--context` sets another, and the printed command passes it as `-c`),
-which the model's metadata sizes, and 1 GiB for the engine. If the whole
-model fits in
-memory beside the same reserve, it plans nothing and prints the stock
+for the dense weights, staging, 1 GiB for the engine and the KV cache,
+which the model's metadata sizes for a 4096-token context; `--context`
+sets another, and the printed command passes it as `-c`. If the whole
+model fits in memory beside the same reserve, it plans nothing and prints the stock
 command instead: a model that fits runs as fast without hotset. Pass
 `--memory 6G` to plan for a container limit or another machine, or
 `--budget` to choose the budget yourself. The steps below show what it

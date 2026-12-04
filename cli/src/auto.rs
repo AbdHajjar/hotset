@@ -40,7 +40,8 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
             // Pinned slots are anonymous memory the kernel cannot reclaim, so
             // a model that fits runs no slower without a plan, which needs no
             // staging: all-expert plans measured slower than stock llama.cpp
-            // near the limit.
+            // near the limit. The whole model takes the place of the dense
+            // weights: without a plan every expert stays mapped.
             if reserve(0, model, kv) <= usable {
                 println!(
                     "{} of weights fit in {} of usable memory; no plan needed",
@@ -54,7 +55,7 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
                 );
                 return Ok(());
             }
-            budget(&layout, kv, usable, args.memory.is_some())?
+            budget(&layout, kv, args.context, usable, args.memory.is_some())?
         }
     };
     println!("expert budget {}", bytes(budget));
@@ -121,13 +122,20 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
 }
 
 /// The largest expert budget that leaves the dense weights, the runtime's
-/// staging, `kv` bytes of KV cache and [`hotset_runtime::ENGINE_HEADROOM`] of `usable` bytes.
-fn budget(layout: &ModelLayout, kv: u64, usable: u64, given: bool) -> anyhow::Result<u64> {
+/// staging, `kv` bytes of KV cache for `context` tokens and
+/// [`hotset_runtime::ENGINE_HEADROOM`] of `usable` bytes.
+fn budget(
+    layout: &ModelLayout,
+    kv: u64,
+    context: u64,
+    usable: u64,
+    given: bool,
+) -> anyhow::Result<u64> {
     let staging = staging_bytes(layout);
     let spare = usable.saturating_sub(reserve(staging, layout.dense_bytes, kv));
     if spare == 0 {
         bail!(
-            "{} of memory leaves nothing for experts beside {} of dense weights, {} of staging and {} of KV cache; pass --budget{}",
+            "{} of memory leaves nothing for experts beside {} of dense weights, {} of staging and {} of KV cache for {context} tokens; pass --budget, a smaller --context{}",
             bytes(usable),
             bytes(layout.dense_bytes),
             bytes(staging),

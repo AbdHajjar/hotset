@@ -54,7 +54,9 @@ enum Command {
         memory: Option<u64>,
         /// Tokens of context the model will run with; the printed command
         /// passes it as `-c`.
-        #[arg(long, default_value_t = hotset_runtime::DEFAULT_CONTEXT)]
+        // hotset-generate rejects `-c 0`: no prompt fits an empty context.
+        #[arg(long, default_value_t = hotset_runtime::DEFAULT_CONTEXT,
+              value_parser = clap::value_parser!(u64).range(1..))]
         context: u64,
     },
     /// Show the expert layout, sizes and size classes of a GGUF model.
