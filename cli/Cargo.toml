@@ -45,5 +45,8 @@ hotset-trace = { version = "0.3.0", path = "../crates/trace" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2.191"
+
 [dev-dependencies]
 hotset-synth = { path = "../crates/synth" }

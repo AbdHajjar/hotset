@@ -35,6 +35,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   build that has it instead of reporting an unknown subcommand.
 - A size such as `2.5G` reports that it is not a whole number instead of
   an unknown suffix.
+- Piping hotset's output into a reader that exits early, such as `head`,
+  no longer panics on Unix.
 
 ## [0.3.0] - 2026-12-04
 

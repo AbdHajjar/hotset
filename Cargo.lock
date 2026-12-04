@@ -380,6 +380,7 @@ dependencies = [
  "hotset-sim",
  "hotset-synth",
  "hotset-trace",
+ "libc",
  "serde",
  "serde_json",
 ]

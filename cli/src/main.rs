@@ -369,6 +369,13 @@ enum Command {
 }
 
 fn main() -> ExitCode {
+    // Rust ignores SIGPIPE, so `hotset analyze t.hst | head` panicked in
+    // println!; end quietly like other Unix tools instead.
+    #[cfg(unix)]
+    // SAFETY: runs before any thread starts; SIG_DFL is a valid handler.
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
     let result = match Cli::parse().command {
         Command::Auto {
             model,
