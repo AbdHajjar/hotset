@@ -26,7 +26,8 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
     let layout = ModelLayout::open(args.model)
         .with_context(|| format!("reading {}", args.model.display()))?;
     // Before the probe and before the split overwrites the last run's files.
-    hotset_trace::hst::read(args.trace)?
+    let recorded = hotset_trace::hst::read(args.trace)?;
+    recorded
         .check_model(&layout)
         .map_err(|e| anyhow!("{}: {e}", args.trace.display()))?;
     let budget = match args.budget {
@@ -73,7 +74,7 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
         hw::probe(dir, &hw, 1 << 30)?;
     }
     let (train, holdout) = (dir.join("train.hst"), dir.join("holdout.hst"));
-    trace::split(args.trace, args.every, &train, &holdout)?;
+    trace::split_read(&recorded, args.trace, args.every, &train, &holdout)?;
 
     let (gen0, gen1) = (plans.join("gen0.json"), plans.join("gen1.json"));
     // A gen1 left from an earlier run would outlive a plan it no longer

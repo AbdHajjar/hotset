@@ -73,6 +73,18 @@ pub fn analyze(path: &Path, json: bool) -> anyhow::Result<()> {
 }
 
 pub fn split(path: &Path, every: u32, train: &Path, holdout: &Path) -> anyhow::Result<()> {
+    split_read(&hst::read(path)?, path, every, train, holdout)
+}
+
+/// Splits `trace`, already read from `path`, so a caller that checked it
+/// need not read a large trace twice.
+pub fn split_read(
+    trace: &Trace,
+    path: &Path,
+    every: u32,
+    train: &Path,
+    holdout: &Path,
+) -> anyhow::Result<()> {
     let input = path
         .canonicalize()
         .with_context(|| format!("reading {}", path.display()))?;
@@ -90,7 +102,7 @@ pub fn split(path: &Path, every: u32, train: &Path, holdout: &Path) -> anyhow::R
             );
         }
     }
-    let (a, b) = hotset_trace::split(&hst::read(path)?, every)?;
+    let (a, b) = hotset_trace::split(trace, every)?;
     hst::write(train, &a)?;
     hst::write(holdout, &b)?;
     let summary = |t: &Trace| {
