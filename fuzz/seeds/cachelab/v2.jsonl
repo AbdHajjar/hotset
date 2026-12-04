@@ -1,0 +1,5 @@
+{"record_type":"metadata","format":"moe-cache-lab.routing-jsonl","format_version":2,"model_id":"m","routing_stages":[{"routing_stage":"decoder","num_experts":8,"assigned_experts_per_token":2,"allows_unassigned":true}]}
+{"record_type":"routing_selection","routing_stage":"decoder","phase":"decoder_prompt","token_position":0,"layer":2,"assignment_state":"assigned","selected_experts":[1,2],"selected_probabilities":[]}
+{"record_type":"routing_selection","routing_stage":"decoder","phase":"decoder_prompt","token_position":0,"layer":3,"assignment_state":"assigned","selected_experts":[3,4],"selected_probabilities":[]}
+{"record_type":"routing_selection","routing_stage":"decoder","phase":"decoder_generated","token_position":1,"layer":2,"assignment_state":"assigned","selected_experts":[0,7],"selected_probabilities":[]}
+{"record_type":"routing_selection","routing_stage":"decoder","phase":"decoder_generated","token_position":1,"layer":3,"assignment_state":"assigned","selected_experts":[5,6],"selected_probabilities":[]}

@@ -1,0 +1,7 @@
+{"record_type":"metadata","format":"moe-cache-lab.routing-jsonl","format_version":1,"model_id":"m","num_experts":8,"experts_per_token":2,"capture_method":"hook","source_text":null}
+{"record_type":"routing_selection","phase":"prompt","token_position":0,"layer":2,"selected_experts":[0,1],"selected_probabilities":[0.5,0.25],"token_id":null}
+{"record_type":"routing_selection","phase":"prompt","token_position":1,"layer":2,"selected_experts":[2,3],"selected_probabilities":[0.5,0.25],"token_id":null}
+{"record_type":"routing_selection","phase":"prompt","token_position":0,"layer":3,"selected_experts":[4,5],"selected_probabilities":[0.5,0.25],"token_id":null}
+{"record_type":"routing_selection","phase":"prompt","token_position":1,"layer":3,"selected_experts":[6,7],"selected_probabilities":[0.5,0.25],"token_id":null}
+{"record_type":"routing_selection","phase":"generated","token_position":2,"layer":2,"selected_experts":[1,0],"selected_probabilities":[0.5,0.25],"token_id":null}
+{"record_type":"routing_selection","phase":"generated","token_position":2,"layer":3,"selected_experts":[5,4],"selected_probabilities":[0.5,0.25],"token_id":null}

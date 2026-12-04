@@ -11,9 +11,13 @@ cargo-fuzz = true
 blake3 = "1.8.7"
 libfuzzer-sys = "0.4.10"
 hotset-capture = { path = "../crates/capture" }
+hotset-hw = { path = "../crates/hw" }
 hotset-model = { path = "../crates/model" }
 hotset-pack = { path = "../crates/pack" }
+hotset-plan = { path = "../crates/plan" }
+hotset-synth = { path = "../crates/synth" }
 hotset-trace = { path = "../crates/trace" }
+serde_json = "1.0.154"
 
 # Kept out of the main workspace: it needs nightly and libFuzzer.
 [workspace]
@@ -49,6 +53,41 @@ bench = false
 [[bin]]
 name = "prompts"
 path = "fuzz_targets/prompts.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "plan"
+path = "fuzz_targets/plan.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hw"
+path = "fuzz_targets/hw.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "megatron"
+path = "fuzz_targets/megatron.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "cachelab"
+path = "fuzz_targets/cachelab.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mosl"
+path = "fuzz_targets/mosl.rs"
 test = false
 doc = false
 bench = false

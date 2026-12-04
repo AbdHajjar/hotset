@@ -136,8 +136,10 @@ jobs:
       - run: cargo install cargo-fuzz --version 0.13.2 --locked
       - run: cargo run -p hotset-synth --example fuzz_seeds --locked -- fuzz/corpus/gguf
       - run: cargo run -p hotset-trace --example fuzz_seeds --locked -- fuzz/corpus/hst fuzz/corpus/trace_jsonl
+      - run: cargo run -p hotset-pack --example fuzz_seeds --locked -- fuzz/corpus/pack
       - working-directory: fuzz
         run: |
-          for target in gguf hst trace_jsonl; do
+          cp -r seeds/. corpus/
+          for target in gguf hst trace_jsonl pack prompts plan hw megatron cachelab mosl; do
             cargo +nightly fuzz run "$target" -- -max_total_time=60 -max_len=32768 -rss_limit_mb=1024
           done

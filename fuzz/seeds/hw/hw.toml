@@ -1,0 +1,40 @@
+[[tier]]
+name = "vram"
+capacity_bytes = 8589934592
+read_gbps = 400.0
+source = "datasheet"
+
+[[tier]]
+name = "ssd"
+capacity_bytes = 1099511627776
+read_gbps = 6.0
+compute_gbps = 2.5
+latency_us = 80.0
+source = "measured"
+
+[[tier.curve]]
+block = 262144
+qd = 1
+gbps = 1.0
+
+[[tier.curve]]
+block = 4194304
+qd = 16
+gbps = 6.5
+backend = "io_uring"
+
+[[link]]
+from = "ssd"
+to = "vram"
+gbps = 5.0
+source = "user"
+
+[system]
+unified_memory = false
+cpu_isa = ["avx2"]
+cores = 16
+
+[[calibration]]
+predicted_tps = 10.0
+measured_tps = 8.0
+note = "seed"
