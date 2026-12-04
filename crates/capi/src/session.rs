@@ -156,7 +156,7 @@ impl Session {
                     runtime.resident_bytes(),
                     runtime.kept_bytes() - runtime.resident_bytes(),
                     layout.dense_bytes,
-                    layout.kv_bytes(context),
+                    layout.kv_bytes_per_token.map(|_| layout.kv_bytes(context)),
                     context,
                     u,
                 )
@@ -366,29 +366,31 @@ const BYPASS_WARNING: &str = "the plan was scored under bypass semantics, for an
      engine's. Plan with --semantics fetch";
 
 /// A warning when `slots` and `staging` bytes, `dense` bytes, a `kv` byte KV
-/// cache for `context` tokens and the engine's headroom do not fit in
-/// `usable` memory: the OS then evicts mapped weights and reads them back on
-/// every token.
+/// cache for `context` tokens (`None` when its size is unknown) and the
+/// engine's headroom do not fit in `usable` memory: the OS then evicts
+/// mapped weights and reads them back on every token.
 fn memory_warning(
     slots: u64,
     staging: u64,
     dense: u64,
-    kv: u64,
+    kv: Option<u64>,
     context: u64,
     usable: u64,
 ) -> Option<String> {
-    let rest = reserve(staging, dense, kv);
+    let rest = reserve(staging, dense, kv.unwrap_or(0));
     let need = slots.saturating_add(rest);
     (need > usable).then(|| {
+        let kv = match kv {
+            Some(kv) => format!("{} of KV cache for {context} tokens", gib(kv)),
+            None => "a KV cache of unknown size".to_owned(),
+        };
         format!(
-            "{} of expert slots, {} of staging, {} of dense weights, {} of KV cache for \
-             {context} tokens and about {} for the engine need {}, but {} of memory is \
-             usable; decode may read weights from disk on every token. Plan with a budget \
-             of at most {}",
+            "{} of expert slots, {} of staging, {} of dense weights, {kv} and about {} \
+             for the engine need {}, but {} of memory is usable; decode may read weights \
+             from disk on every token. Plan with a budget of at most {}",
             gib(slots),
             gib(staging),
             gib(dense),
-            gib(kv),
             gib(ENGINE_HEADROOM),
             gib(need),
             gib(usable),
@@ -410,17 +412,22 @@ mod tests {
     fn memory_is_short_when_slots_staging_dense_weights_kv_cache_and_headroom_exceed_it() {
         const G: u64 = 1 << 30;
         assert_eq!(
-            memory_warning(2 * G, G, G, G, 8192, 5 * G + ENGINE_HEADROOM),
+            memory_warning(2 * G, G, G, Some(G), 8192, 5 * G + ENGINE_HEADROOM),
             None
         );
-        let warning = memory_warning(2 * G, G, G, G, 8192, 5 * G + ENGINE_HEADROOM - 1).unwrap();
+        let warning =
+            memory_warning(2 * G, G, G, Some(G), 8192, 5 * G + ENGINE_HEADROOM - 1).unwrap();
         assert!(
             warning.contains("1.00 GiB of staging")
                 && warning.contains("1.00 GiB of KV cache for 8192 tokens")
                 && warning.contains("at most 2.00 GiB"),
             "{warning}"
         );
-        let none_fits = memory_warning(2 * G, G, G, 0, 4096, G).unwrap();
-        assert!(none_fits.contains("at most 0.00 GiB"), "{none_fits}");
+        let none_fits = memory_warning(2 * G, G, G, None, 4096, G).unwrap();
+        assert!(
+            none_fits.contains("a KV cache of unknown size")
+                && none_fits.contains("at most 0.00 GiB"),
+            "{none_fits}"
+        );
     }
 }

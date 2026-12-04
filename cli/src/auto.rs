@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, bail};
 use hotset_model::ModelLayout;
-use hotset_runtime::{DEFAULT_CONTEXT, ENGINE_HEADROOM, reserve, staging_bytes};
+use hotset_runtime::{DEFAULT_CONTEXT, reserve, staging_bytes};
 use hotset_sim::Semantics;
 
 use crate::inspect::bytes;
@@ -37,9 +37,10 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
                 println!("KV cache size unknown from the model's metadata; reserving none");
             }
             // Pinned slots are anonymous memory the kernel cannot reclaim, so
-            // a model that fits runs no slower without a plan: all-expert
-            // plans measured slower than stock llama.cpp near the limit.
-            if model.saturating_add(kv).saturating_add(ENGINE_HEADROOM) <= usable {
+            // a model that fits runs no slower without a plan, which needs no
+            // staging: all-expert plans measured slower than stock llama.cpp
+            // near the limit.
+            if reserve(0, model, kv) <= usable {
                 println!(
                     "{} of weights fit in {} of usable memory; no plan needed",
                     bytes(model),
@@ -117,7 +118,7 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
 }
 
 /// The largest expert budget that leaves the dense weights, the runtime's
-/// staging, `kv` bytes of KV cache and [`ENGINE_HEADROOM`] of `usable` bytes.
+/// staging, `kv` bytes of KV cache and [`hotset_runtime::ENGINE_HEADROOM`] of `usable` bytes.
 fn budget(layout: &ModelLayout, kv: u64, usable: u64, given: bool) -> anyhow::Result<u64> {
     let staging = staging_bytes(layout);
     let spare = usable.saturating_sub(reserve(staging, layout.dense_bytes, kv));

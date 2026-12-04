@@ -1,5 +1,4 @@
-//! What a run needs in memory beside its expert slots, shared by the
-//! budget `hotset auto` plans for and the warning `hotset_open` gives.
+//! What a run needs in memory beside its expert slots.
 
 use hotset_model::ModelLayout;
 
@@ -23,7 +22,7 @@ pub(crate) fn staging_units(model: &ModelLayout) -> usize {
 }
 
 /// Bytes of the staging units [`crate::Runtime::open_model`] keeps, before
-/// the pack's alignment pads them.
+/// alignment and page rounding pad them.
 pub fn staging_bytes(model: &ModelLayout) -> u64 {
     let units = staging_units(model) as u64;
     model
