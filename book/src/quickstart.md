@@ -98,7 +98,8 @@ run, which can serve as the training trace of the next plan.
 ## Choosing a budget
 
 Start from the memory you can give the process and subtract the model's
-dense weights (`hotset inspect model.gguf` prints them), the KV cache, the
+dense weights decode reads (`dense/token` in `hotset inspect model.gguf`,
+or `dense` if it prints no such line), the KV cache, the
 runtime's staging and about 1 GiB for the engine; `hotset auto --memory`
 does this sum for you. In the
 [benchmarks](benchmarks.md), budgets of 4096M, 2560M and 1600M fit memory

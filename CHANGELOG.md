@@ -6,6 +6,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Row-gathered lookup tables no longer count as resident dense weights:
+  per-layer token tables such as `per_layer_token_embd`, and the token
+  embedding when the output head is a separate tensor. Decode reads a few
+  rows of each per token, so `hotset auto`, the C API's memory warning and
+  the simulator's capacity check leave their size to the page cache. This
+  lets a model whose lookup table is larger than the memory limit plan.
+- Trailing multi-token prediction blocks (`nextn_predict_layers`), which
+  llama.cpp loads only for speculative decoding, are no longer MoE layers:
+  packs, plans and traces leave their experts out, and `hotset inspect`
+  lists them as `mtp blocks`. Before, the C API recorded no token of such
+  a model, since those blocks never route.
+
 ### Fixed
 
 - `hotset auto` rejects `--context 0`, which printed a command

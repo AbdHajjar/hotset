@@ -301,6 +301,7 @@ fn scopes_split_the_budget_into_whole_experts() {
         n_blocks: 3,
         moe_layers: vec![layer(0, 4, 100), layer(1, 4, 100), layer(2, 2, 300)],
         dense_blocks: Vec::new(),
+        mtp_blocks: Vec::new(),
         dense_bytes: 0,
         dense_read_bytes: 0,
         kv_bytes_per_token: None,

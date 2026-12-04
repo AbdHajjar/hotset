@@ -148,10 +148,10 @@ impl<'a> Rates<'a> {
             .zip(&expert)
             .map(|((pool, _), &bytes)| pool.slots as u64 * bytes)
             .sum();
-        if model.dense_bytes + budget > fast.capacity_bytes {
+        if model.dense_read_bytes + budget > fast.capacity_bytes {
             return Err(Error::Hardware(format!(
                 "dense weights ({} bytes) and the expert budget ({budget} bytes) exceed tier `{}` ({} bytes)",
-                model.dense_bytes, fast.name, fast.capacity_bytes
+                model.dense_read_bytes, fast.name, fast.capacity_bytes
             )));
         }
         if model.expert_bytes() > slow.capacity_bytes {

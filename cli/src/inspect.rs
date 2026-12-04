@@ -50,6 +50,9 @@ fn table(r: &Report<'_>) -> String {
     if !l.dense_blocks.is_empty() {
         line("dense blocks", blocks(&l.dense_blocks));
     }
+    if !l.mtp_blocks.is_empty() {
+        line("mtp blocks", blocks(&l.mtp_blocks));
+    }
     line("experts", bytes(r.expert_bytes));
     line("dense", bytes(l.dense_bytes));
     if l.dense_read_bytes != l.dense_bytes {

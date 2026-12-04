@@ -37,7 +37,9 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
                 Some(m) => m,
                 None => hotset_hw::usable_memory()?,
             };
-            let model = layout.dense_bytes.saturating_add(layout.expert_bytes());
+            let model = layout
+                .dense_read_bytes
+                .saturating_add(layout.expert_bytes());
             let kv = layout.kv_bytes(args.context);
             if layout.kv_bytes_per_token.is_none() {
                 println!("KV cache size unknown from the model's metadata; reserving none");
@@ -139,12 +141,12 @@ fn budget(
     given: bool,
 ) -> anyhow::Result<u64> {
     let staging = staging_bytes(layout);
-    let spare = usable.saturating_sub(reserve(staging, layout.dense_bytes, kv));
+    let spare = usable.saturating_sub(reserve(staging, layout.dense_read_bytes, kv));
     if spare == 0 {
         bail!(
             "{} of memory leaves nothing for experts beside {} of dense weights, {} of staging and {} of KV cache for {context} tokens; pass {}",
             bytes(usable),
-            bytes(layout.dense_bytes),
+            bytes(layout.dense_read_bytes),
             bytes(staging),
             bytes(kv),
             if given {

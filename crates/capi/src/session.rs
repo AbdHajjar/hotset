@@ -155,7 +155,7 @@ impl Session {
                 memory_warning(
                     runtime.resident_bytes(),
                     runtime.kept_bytes() - runtime.resident_bytes(),
-                    layout.dense_bytes,
+                    layout.dense_read_bytes,
                     layout
                         .kv_bytes_per_token
                         .map(|per| per.saturating_mul(context)),

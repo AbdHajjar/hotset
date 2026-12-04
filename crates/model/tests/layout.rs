@@ -443,6 +443,20 @@ fn decode_reads_the_embedding_only_when_the_head_reuses_it() {
 }
 
 #[test]
+fn decode_reads_rows_not_all_of_a_per_layer_token_table() {
+    let gguf = Gguf::new()
+        .kv("general.architecture", "llama")
+        .kv("llama.block_count", 1u32)
+        .tensor("per_layer_token_embd.weight", &[32, 8], TensorType::Q8_0)
+        .tensor("blk.0.ffn_up.weight", &[32, 4], TensorType::Q8_0);
+
+    let layout = read(&gguf).unwrap();
+
+    assert_eq!(layout.dense_bytes, 12 * 34);
+    assert_eq!(layout.dense_read_bytes, 4 * 34);
+}
+
+#[test]
 fn truncated_data_is_reported() {
     let bytes = Moe::default().gguf().to_bytes();
 
@@ -564,4 +578,45 @@ fn an_unaligned_tensor_offset_is_malformed() {
 
     assert!(matches!(err, Error::Malformed(_)), "{err}");
     assert!(err.to_string().contains("alignment"), "{err}");
+}
+
+#[test]
+fn trailing_mtp_blocks_are_neither_moe_nor_read() {
+    let gguf = Gguf::new()
+        .kv("general.architecture", "m")
+        .kv("m.block_count", 2u32)
+        .kv("m.nextn_predict_layers", 1u32)
+        .kv("m.expert_count", 8u32)
+        .kv("m.expert_used_count", 2u32)
+        .tensor("blk.0.ffn_up_exps.weight", &[32, 8, 8], TensorType::Q8_0)
+        .tensor("blk.0.ffn_down_exps.weight", &[32, 8, 8], TensorType::Q8_0)
+        .tensor("blk.1.ffn_up_exps.weight", &[32, 8, 8], TensorType::Q8_0)
+        .tensor("blk.1.ffn_down_exps.weight", &[32, 8, 8], TensorType::Q8_0)
+        .tensor("blk.1.attn_q.weight", &[32, 4], TensorType::Q8_0);
+
+    let layout = read(&gguf).unwrap();
+
+    assert_eq!(
+        layout
+            .moe_layers
+            .iter()
+            .map(|l| l.block)
+            .collect::<Vec<_>>(),
+        [0]
+    );
+    assert!(layout.dense_blocks.is_empty());
+    assert_eq!(layout.mtp_blocks, [1]);
+    assert_eq!(layout.dense_bytes, (2 * 64 + 4) * 34);
+    assert_eq!(layout.dense_read_bytes, 0);
+}
+
+#[test]
+fn more_mtp_blocks_than_blocks_is_rejected() {
+    let gguf = Gguf::new()
+        .kv("general.architecture", "m")
+        .kv("m.block_count", 1u32)
+        .kv("m.nextn_predict_layers", 2u32)
+        .tensor("blk.0.ffn_up.weight", &[32, 4], TensorType::Q8_0);
+
+    assert!(matches!(read(&gguf), Err(Error::Mismatch(_))));
 }

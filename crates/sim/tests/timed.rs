@@ -19,6 +19,7 @@ fn model(n_experts: u32, expert_bytes: u64, dense_read_bytes: u64) -> ModelLayou
         n_blocks: 1,
         moe_layers: vec![layer(0, n_experts, expert_bytes)],
         dense_blocks: Vec::new(),
+        mtp_blocks: Vec::new(),
         dense_bytes: dense_read_bytes,
         dense_read_bytes,
         kv_bytes_per_token: None,

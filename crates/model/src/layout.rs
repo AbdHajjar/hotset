@@ -16,11 +16,18 @@ pub struct ModelLayout {
     pub moe_layers: Vec<MoeLayer>,
     /// Blocks without routed experts, such as dense leading layers.
     pub dense_blocks: Vec<u32>,
+    /// Trailing multi-token prediction blocks (`{arch}.nextn_predict_layers`),
+    /// which llama.cpp loads only for speculative decoding. They count as
+    /// neither MoE nor dense blocks, and none of their bytes as read.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub mtp_blocks: Vec<u32>,
     /// Bytes of every tensor that is not a routed expert, padding excluded.
     pub dense_bytes: u64,
-    /// Dense bytes one decode token reads: `dense_bytes` without the token
-    /// embedding, of which decode reads one row, unless the output head
-    /// reuses it.
+    /// Dense bytes one decode token reads, which must stay resident:
+    /// `dense_bytes` without the row-gathered lookup tables, of which decode
+    /// reads a few rows each. These are the token embedding, unless the
+    /// output head reuses it, and per-layer token tables such as
+    /// `per_layer_token_embd`.
     pub dense_read_bytes: u64,
     /// Upper bound of the bytes llama.cpp's KV cache holds per token of
     /// context, at f16 keys and values in every block at full context;
@@ -148,17 +155,30 @@ impl ModelLayout {
             )));
         }
         let top_k = key_u32(format!("{arch}.expert_used_count"))?;
+        let n_mtp = key_u32(format!("{arch}.nextn_predict_layers"))?.unwrap_or(0);
+        let Some(first_mtp) = n_blocks.checked_sub(n_mtp) else {
+            return Err(Error::Mismatch(format!(
+                "{arch}.nextn_predict_layers is {n_mtp}, but {arch}.block_count is {n_blocks}"
+            )));
+        };
 
         let mut parts: BTreeMap<u32, Vec<ExpertPart>> = BTreeMap::new();
         let mut dense_bytes: u64 = 0;
-        let (mut embedding, mut separate_head) = (0, false);
+        // Bytes decode never reads whole: lookup tables and MTP blocks.
+        let (mut embedding, mut unread, mut separate_head) = (0, 0u64, false);
         for (file, (gguf, &len)) in files.iter().zip(file_lens).enumerate() {
             let file =
                 u16::try_from(file).map_err(|_| Error::Mismatch("more than 65535 files".into()))?;
             for (t, size, derived) in sized_tensors(gguf, len)? {
+                if block_of(&t.name).is_some_and(|b| (first_mtp..n_blocks).contains(&b)) {
+                    dense_bytes = dense_bytes.saturating_add(size);
+                    unread = unread.saturating_add(size);
+                    continue;
+                }
                 let Some((block, kind)) = expert_part(&t.name) else {
                     match t.name.as_str() {
                         "token_embd.weight" => embedding = size,
+                        "per_layer_token_embd.weight" => unread = unread.saturating_add(size),
                         "output.weight" => separate_head = true,
                         _ => {}
                     }
@@ -230,7 +250,7 @@ impl ModelLayout {
                 parts,
             });
         }
-        let dense_blocks = (0..n_blocks)
+        let dense_blocks = (0..first_mtp)
             .filter(|b| moe_layers.binary_search_by_key(b, |l| l.block).is_err())
             .collect();
 
@@ -240,8 +260,9 @@ impl ModelLayout {
             n_blocks,
             moe_layers,
             dense_blocks,
+            mtp_blocks: (first_mtp..n_blocks).collect(),
             dense_bytes,
-            dense_read_bytes: dense_bytes - if separate_head { embedding } else { 0 },
+            dense_read_bytes: dense_bytes - unread - if separate_head { embedding } else { 0 },
             kv_bytes_per_token,
             fingerprint,
         })
@@ -338,6 +359,11 @@ fn check_splits(files: &[Gguf]) -> Result<(), Error> {
 }
 
 /// `blk.{L}.ffn_{part}_exps.weight` to `(L, part)`; biases and other tensors stay dense.
+/// Block index `L` of a tensor named `blk.L.*`.
+fn block_of(name: &str) -> Option<u32> {
+    name.strip_prefix("blk.")?.split_once('.')?.0.parse().ok()
+}
+
 fn expert_part(name: &str) -> Option<(u32, PartKind)> {
     let rest = name.strip_prefix("blk.")?;
     let (block, rest) = rest.split_once('.')?;
