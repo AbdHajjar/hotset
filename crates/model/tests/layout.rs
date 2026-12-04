@@ -349,6 +349,40 @@ fn zero_experts_are_rejected() {
 }
 
 #[test]
+fn more_experts_than_u16_ids_are_rejected() {
+    let gguf = Gguf::new()
+        .kv("general.architecture", "m")
+        .kv("m.block_count", 1u32)
+        .kv("m.expert_count", 65537u32)
+        .kv("m.expert_used_count", 2u32)
+        .tensor(
+            "blk.0.ffn_down_exps.weight",
+            &[32, 8, 65537],
+            TensorType::Q8_0,
+        );
+
+    let err = read(&gguf).unwrap_err();
+
+    assert!(matches!(err, Error::Mismatch(_)), "{err}");
+    assert!(err.to_string().contains("expected 1 to 65536"), "{err}");
+}
+
+#[test]
+fn expert_tensors_of_zero_bytes_are_rejected() {
+    let gguf = Gguf::new()
+        .kv("general.architecture", "m")
+        .kv("m.block_count", 1u32)
+        .kv("m.expert_count", 4u32)
+        .kv("m.expert_used_count", 2u32)
+        .tensor("blk.0.ffn_down_exps.weight", &[0, 8, 4], TensorType::F32);
+
+    let err = read(&gguf).unwrap_err();
+
+    assert!(matches!(err, Error::Mismatch(_)), "{err}");
+    assert!(err.to_string().contains("hold no bytes"), "{err}");
+}
+
+#[test]
 fn expert_tensors_without_expert_count_are_rejected() {
     let gguf = Gguf::new()
         .kv("general.architecture", "m")

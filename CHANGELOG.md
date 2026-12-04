@@ -13,6 +13,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   before loading the model instead of after.
 - The error of `hotset auto` when no budget fits names the context and
   suggests a smaller `--context`.
+- Models with more than 65536 experts or expert tensors of zero bytes are
+  rejected when read; planning a model with 65536 experts no longer panics.
 
 ## [0.3.0] - 2026-12-04
 

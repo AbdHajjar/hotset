@@ -141,8 +141,11 @@ impl ModelLayout {
             )));
         }
         let n_experts = key_u32(format!("{arch}.expert_count"))?;
-        if n_experts == Some(0) {
-            return Err(Error::Mismatch(format!("{arch}.expert_count is 0")));
+        // Expert ids are u16 in plans, traces and packs.
+        if let Some(n @ (0 | 65537..)) = n_experts {
+            return Err(Error::Mismatch(format!(
+                "{arch}.expert_count is {n}, expected 1 to 65536"
+            )));
         }
         let top_k = key_u32(format!("{arch}.expert_used_count"))?;
 
@@ -178,11 +181,18 @@ impl ModelLayout {
                 }
                 // Known sizes are whole blocks per row and derived ones whole
                 // rows, so the size divides into the `n` stacked experts.
+                let expert_stride = size / u64::from(n);
+                if expert_stride == 0 {
+                    return Err(Error::Mismatch(format!(
+                        "`{}` has shape {:?}, so its experts hold no bytes",
+                        t.name, t.dims
+                    )));
+                }
                 parts.entry(block).or_default().push(ExpertPart {
                     kind,
                     file,
                     tensor_offset: gguf.data_start + t.offset,
-                    expert_stride: size / u64::from(n),
+                    expert_stride,
                     dtype: t.ty,
                     size_derived: derived,
                 });

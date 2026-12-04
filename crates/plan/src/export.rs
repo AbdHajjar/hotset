@@ -26,8 +26,8 @@ pub fn pin_list(plan: &Plan, model: &ModelLayout) -> Result<Vec<PinEntry>, Error
         .iter()
         .zip(&pins)
         .flat_map(|(layer, set)| {
-            (0..u16::try_from(layer.n_experts).expect("expert ids are u16")).map(move |e| {
-                PinEntry {
+            (0..=u16::try_from(layer.n_experts - 1).expect("layouts hold 1 to 65536 experts")).map(
+                move |e| PinEntry {
                     block: layer.block,
                     expert: e,
                     tier: if set.binary_search(&e).is_ok() {
@@ -35,8 +35,8 @@ pub fn pin_list(plan: &Plan, model: &ModelLayout) -> Result<Vec<PinEntry>, Error
                     } else {
                         plan.slow.clone()
                     },
-                }
-            })
+                },
+            )
         })
         .collect())
 }
