@@ -78,7 +78,9 @@ pub extern "C" fn hotset_last_error() -> *const c_char {
 ///
 /// `hw` is a hardware profile or NULL; with one, reads go through the
 /// backend it measures fastest on its `ssd` tier. `depth` is the
-/// number of reads in flight, 0 for the default.
+/// number of reads in flight, 0 for the default. `context` is the engine's
+/// context size in tokens, which the memory warning sizes the KV cache
+/// for; 0 for 4096.
 ///
 /// # Safety
 /// Each path is NULL or a NUL-terminated string valid for the call.
@@ -89,6 +91,7 @@ pub unsafe extern "C" fn hotset_open(
     plan: *const c_char,
     hw: *const c_char,
     depth: usize,
+    context: usize,
 ) -> *mut Session {
     guard(ptr::null_mut(), || {
         // SAFETY: the caller passes NULL or NUL-terminated strings.
@@ -110,7 +113,11 @@ pub unsafe extern "C" fn hotset_open(
         } else {
             depth
         };
-        let session = Session::open(model, pack, plan, hw, depth)?;
+        let context = match context {
+            0 => hotset_runtime::DEFAULT_CONTEXT,
+            n => n as u64,
+        };
+        let session = Session::open(model, pack, plan, hw, depth, context)?;
         Ok(Box::into_raw(Box::new(session)))
     })
 }

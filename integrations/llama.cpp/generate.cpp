@@ -179,7 +179,7 @@ int main(int argc, char ** argv) {
     hotset *       h = nullptr;
     hotset_llama * g = nullptr;
     if (!o.pack.empty()) {
-        h = hotset_open(o.model.c_str(), o.pack.c_str(), o.plan.c_str(), o.hw.empty() ? nullptr : o.hw.c_str(), 0);
+        h = hotset_open(o.model.c_str(), o.pack.c_str(), o.plan.c_str(), o.hw.empty() ? nullptr : o.hw.c_str(), 0, o.n_ctx > 0 ? (size_t) o.n_ctx : 0);
         if (h == nullptr) {
             die(hotset_last_error());
         }

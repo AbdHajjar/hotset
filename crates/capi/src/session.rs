@@ -7,9 +7,7 @@ use std::path::Path;
 use hotset_hw::{Backend, Profile};
 use hotset_model::ModelLayout;
 use hotset_plan::Plan;
-use hotset_runtime::{
-    Config, DEFAULT_CONTEXT as CONTEXT, ENGINE_HEADROOM, Runtime, fastest_backend, reserve,
-};
+use hotset_runtime::{Config, ENGINE_HEADROOM, Runtime, fastest_backend, reserve};
 use hotset_sim::Semantics;
 
 use crate::recorder::Recorder;
@@ -118,13 +116,14 @@ pub struct Session {
 impl Session {
     /// Opens the pack with the plan's placement, reading through the
     /// backend `hw` measures fastest on its `ssd` tier, or threads without
-    /// a profile.
+    /// a profile; the memory warning sizes the KV cache for `context` tokens.
     pub fn open(
         model: &Path,
         pack: &Path,
         plan: &Path,
         hw: Option<&Path>,
         depth: usize,
+        context: u64,
     ) -> Result<Self, Error> {
         let layout = ModelLayout::open(model).map_err(|source| Error::Model {
             path: model.display().to_string(),
@@ -157,7 +156,8 @@ impl Session {
                     runtime.resident_bytes(),
                     runtime.kept_bytes() - runtime.resident_bytes(),
                     layout.dense_bytes,
-                    layout.kv_bytes(CONTEXT),
+                    layout.kv_bytes(context),
+                    context,
                     u,
                 )
             }),
@@ -366,15 +366,23 @@ const BYPASS_WARNING: &str = "the plan was scored under bypass semantics, for an
      engine's. Plan with --semantics fetch";
 
 /// A warning when `slots` and `staging` bytes, `dense` bytes, a `kv` byte KV
-/// cache and the engine's headroom do not fit in `usable` memory: the OS then
-/// evicts mapped weights and reads them back on every token.
-fn memory_warning(slots: u64, staging: u64, dense: u64, kv: u64, usable: u64) -> Option<String> {
+/// cache for `context` tokens and the engine's headroom do not fit in
+/// `usable` memory: the OS then evicts mapped weights and reads them back on
+/// every token.
+fn memory_warning(
+    slots: u64,
+    staging: u64,
+    dense: u64,
+    kv: u64,
+    context: u64,
+    usable: u64,
+) -> Option<String> {
     let rest = reserve(staging, dense, kv);
     let need = slots.saturating_add(rest);
     (need > usable).then(|| {
         format!(
             "{} of expert slots, {} of staging, {} of dense weights, {} of KV cache for \
-             {CONTEXT} tokens and about {} for the engine need {}, but {} of memory is \
+             {context} tokens and about {} for the engine need {}, but {} of memory is \
              usable; decode may read weights from disk on every token. Plan with a budget \
              of at most {}",
             gib(slots),
@@ -402,17 +410,17 @@ mod tests {
     fn memory_is_short_when_slots_staging_dense_weights_kv_cache_and_headroom_exceed_it() {
         const G: u64 = 1 << 30;
         assert_eq!(
-            memory_warning(2 * G, G, G, G, 5 * G + ENGINE_HEADROOM),
+            memory_warning(2 * G, G, G, G, 8192, 5 * G + ENGINE_HEADROOM),
             None
         );
-        let warning = memory_warning(2 * G, G, G, G, 5 * G + ENGINE_HEADROOM - 1).unwrap();
+        let warning = memory_warning(2 * G, G, G, G, 8192, 5 * G + ENGINE_HEADROOM - 1).unwrap();
         assert!(
             warning.contains("1.00 GiB of staging")
-                && warning.contains("1.00 GiB of KV cache")
+                && warning.contains("1.00 GiB of KV cache for 8192 tokens")
                 && warning.contains("at most 2.00 GiB"),
             "{warning}"
         );
-        let none_fits = memory_warning(2 * G, G, G, 0, G).unwrap();
+        let none_fits = memory_warning(2 * G, G, G, 0, 4096, G).unwrap();
         assert!(none_fits.contains("at most 0.00 GiB"), "{none_fits}");
     }
 }

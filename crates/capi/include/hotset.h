@@ -44,9 +44,11 @@ const char *hotset_last_error(void);
 /* Opens a runtime for `model` with experts from `pack` placed as `plan`
  * says; NULL on failure. `hw` is a hardware profile or NULL; with one,
  * reads use the backend it measures fastest on its `ssd` tier.
- * `depth` is the number of reads in flight, 0 for the default. */
+ * `depth` is the number of reads in flight, 0 for the default.
+ * `context` is the engine's context size in tokens, which the memory
+ * warning sizes the KV cache for; 0 for 4096. */
 hotset *hotset_open(const char *model, const char *pack, const char *plan,
-                    const char *hw, size_t depth);
+                    const char *hw, size_t depth, size_t context);
 
 /* Why decode may run slowly, such as too little memory beside the plan's
  * slots, staging, dense weights and KV cache, or a plan scored for another

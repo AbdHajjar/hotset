@@ -114,7 +114,7 @@ fn try_open(model: &Path, pack: &Path, plan: &Path, hw: Option<&Path>) -> *mut S
     let hw = hw.map(c);
     let hw = hw.as_ref().map_or(ptr::null(), |p| p.as_ptr());
     // SAFETY: NUL-terminated paths, or NULL for the profile.
-    unsafe { hotset_open(model.as_ptr(), pack.as_ptr(), plan.as_ptr(), hw, 2) }
+    unsafe { hotset_open(model.as_ptr(), pack.as_ptr(), plan.as_ptr(), hw, 2, 0) }
 }
 
 fn open(f: &Files, plan: &Path) -> *mut Session {
@@ -414,6 +414,7 @@ fn bad_input_fails_with_a_message_instead_of_unwinding() {
             pack.as_ptr(),
             missing.as_ptr(),
             ptr::null(),
+            0,
             0,
         )
     };

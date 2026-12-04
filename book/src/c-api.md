@@ -31,7 +31,8 @@ are those of the model.
 #include "hotset.h"
 
 hotset *h = hotset_open("model.gguf", "model.hspack", "gen1.json",
-                        "hw.toml", 0 /* default read depth */);
+                        "hw.toml", 0 /* default read depth */,
+                        4096 /* the engine's context size */);
 if (!h) {
     fprintf(stderr, "hotset: %s\n", hotset_last_error());
     return 1;
@@ -65,7 +66,7 @@ hotset_close(h);
 
 | function | purpose |
 |---|---|
-| `hotset_open(model, pack, plan, hw, depth)` | opens a runtime; `hw` may be `NULL`; with a profile, reads use the backend it rates fastest on its `ssd` tier |
+| `hotset_open(model, pack, plan, hw, depth, context)` | opens a runtime; `hw` may be `NULL`; with a profile, reads use the backend it rates fastest on its `ssd` tier; the memory warning sizes the KV cache for `context` tokens (0: 4096) |
 | `hotset_warning(h)` | why decode may run slowly (too little memory beside the slots, staging, dense weights and KV cache, a plan scored for another engine), or `NULL` |
 | `hotset_find_tensor(h, name, out)` | slot layout of a stacked expert tensor (`blk.N.ffn_{gate,up,gate_up,down}_exps.weight`) |
 | `hotset_route(h, block, ids, k, n_tokens, slots)` | makes a block's routed experts resident and writes their slots; slots stay valid until the next route |

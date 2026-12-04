@@ -61,8 +61,7 @@ At load, `hotset-generate` prints a warning when the plan leaves too little
 memory beside its slots, staging, dense weights and KV cache, with a
 budget that fits, or when the plan was
 scored for another engine (`bypass` instead of `fetch`). The warning
-sizes the KV cache for the default 4096 tokens; a larger `-c` needs more
-memory than it counts.
+sizes the KV cache for the context `-c` sets.
 
 ### Feeding runs back into the plan
 
