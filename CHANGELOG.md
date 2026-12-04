@@ -17,6 +17,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   own file, which truncated it to the train or holdout half.
 - Models with more than 65536 experts or expert tensors of zero bytes are
   rejected when read; planning a model with 65536 experts no longer panics.
+- Writing an `.hst` trace that fails partway, including the final write
+  of `hotset capture`, keeps the existing file instead of leaving it
+  truncated; the trace is written to `<file>.tmp` and renamed when
+  complete.
 
 ## [0.3.0] - 2026-12-04
 

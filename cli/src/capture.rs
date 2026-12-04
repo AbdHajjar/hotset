@@ -1,5 +1,5 @@
 use std::fs::OpenOptions;
-use std::io::{BufWriter, Write as _};
+use std::io::Write as _;
 use std::path::PathBuf;
 
 use anyhow::Context as _;
@@ -94,10 +94,10 @@ pub fn run(args: Args) -> anyhow::Result<()> {
         ctx: args.ctx,
         threads,
     };
-    // Open the output before hours of capture rather than failing after them,
-    // without truncating an existing trace until there is a new one.
+    // Open the output before hours of capture rather than failing after them;
+    // the handle closes at once so the final write can rename over it.
     let existed = out.exists();
-    let file = OpenOptions::new()
+    OpenOptions::new()
         .write(true)
         .create(true)
         .truncate(false)
@@ -108,10 +108,8 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     })
     .map_err(anyhow::Error::from)
     .and_then(|trace| {
-        file.set_len(0)?;
-        let mut w = BufWriter::new(file);
-        hst::write_to(&mut w, &trace)?;
-        w.flush()?;
+        // Keeps an existing trace until the new one is complete.
+        hst::write(&out, &trace)?;
         Ok(trace)
     });
     let trace = match result {
