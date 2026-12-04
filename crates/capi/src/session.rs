@@ -7,7 +7,9 @@ use std::path::Path;
 use hotset_hw::{Backend, Profile};
 use hotset_model::ModelLayout;
 use hotset_plan::Plan;
-use hotset_runtime::{Config, Runtime, fastest_backend};
+use hotset_runtime::{
+    Config, DEFAULT_CONTEXT as CONTEXT, ENGINE_HEADROOM, Runtime, fastest_backend, reserve,
+};
 use hotset_sim::Semantics;
 
 use crate::recorder::Recorder;
@@ -15,15 +17,6 @@ use crate::recorder::Recorder;
 /// The profile tier of the disk the pack lives on, as `hotset probe` names
 /// it. The plan's tiers name where llama.cpp would place experts instead.
 const DISK_TIER: &str = "ssd";
-
-/// Memory an engine needs beside the slots, staging, dense weights and KV
-/// cache: compute buffers and the OS. Plans that left less measured several
-/// times slower, the dense weights evicted.
-const ENGINE_HEADROOM: u64 = 1 << 30;
-
-/// Tokens of context the warning sizes the KV cache for: `hotset auto`'s
-/// and hotset-generate's default.
-const CONTEXT: u64 = 4096;
 
 /// Why a call failed; the C side sees the message.
 #[derive(Debug, thiserror::Error)]
@@ -376,9 +369,7 @@ const BYPASS_WARNING: &str = "the plan was scored under bypass semantics, for an
 /// cache and the engine's headroom do not fit in `usable` memory: the OS then
 /// evicts mapped weights and reads them back on every token.
 fn memory_warning(slots: u64, staging: u64, dense: u64, kv: u64, usable: u64) -> Option<String> {
-    let rest = [staging, dense, kv, ENGINE_HEADROOM]
-        .into_iter()
-        .fold(0, u64::saturating_add);
+    let rest = reserve(staging, dense, kv);
     let need = slots.saturating_add(rest);
     (need > usable).then(|| {
         format!(

@@ -2,19 +2,12 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, bail};
 use hotset_model::ModelLayout;
+use hotset_runtime::{DEFAULT_CONTEXT, ENGINE_HEADROOM, reserve, staging_bytes};
 use hotset_sim::Semantics;
 
 use crate::inspect::bytes;
 use crate::plan::{self, PlannerArg};
 use crate::{hw, pack, trace};
-
-/// Memory `auto` leaves free beside the weights, staging and KV cache, as
-/// the load-time warning of `hotset_open` does: plans that left less than
-/// this measured several times slower, evicting the dense weights.
-const HEADROOM: u64 = 1 << 30;
-
-/// Tokens of context the KV cache is sized for: `hotset-generate`'s default.
-const CONTEXT: u64 = 4096;
 
 pub struct Args<'a> {
     pub model: &'a Path,
@@ -39,14 +32,14 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
                 None => hotset_hw::usable_memory()?,
             };
             let model = layout.dense_bytes.saturating_add(layout.expert_bytes());
-            let kv = layout.kv_bytes(CONTEXT);
+            let kv = layout.kv_bytes(DEFAULT_CONTEXT);
             if layout.kv_bytes_per_token.is_none() {
                 println!("KV cache size unknown from the model's metadata; reserving none");
             }
             // Pinned slots are anonymous memory the kernel cannot reclaim, so
             // a model that fits runs no slower without a plan: all-expert
             // plans measured slower than stock llama.cpp near the limit.
-            if model.saturating_add(kv).saturating_add(HEADROOM) <= usable {
+            if model.saturating_add(kv).saturating_add(ENGINE_HEADROOM) <= usable {
                 println!(
                     "{} of weights fit in {} of usable memory; no plan needed",
                     bytes(model),
@@ -124,13 +117,10 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
 }
 
 /// The largest expert budget that leaves the dense weights, the runtime's
-/// staging, `kv` bytes of KV cache and [`HEADROOM`] of `usable` bytes.
+/// staging, `kv` bytes of KV cache and [`ENGINE_HEADROOM`] of `usable` bytes.
 fn budget(layout: &ModelLayout, kv: u64, usable: u64, given: bool) -> anyhow::Result<u64> {
     let staging = staging_bytes(layout);
-    let reserved = [layout.dense_bytes, staging, kv, HEADROOM]
-        .into_iter()
-        .fold(0, u64::saturating_add);
-    let spare = usable.saturating_sub(reserved);
+    let spare = usable.saturating_sub(reserve(staging, layout.dense_bytes, kv));
     if spare == 0 {
         bail!(
             "{} of memory leaves nothing for experts beside {} of dense weights, {} of staging and {} of KV cache; pass --budget{}",
@@ -142,18 +132,6 @@ fn budget(layout: &ModelLayout, kv: u64, usable: u64, given: bool) -> anyhow::Re
         );
     }
     Ok(spare)
-}
-
-/// Bytes of the staging units the runtime keeps per layer: the model's
-/// widest top-k, as `Runtime::open_model` configures it.
-fn staging_bytes(layout: &ModelLayout) -> u64 {
-    let k = layout
-        .moe_layers
-        .iter()
-        .map(|l| u64::from(l.top_k))
-        .max()
-        .unwrap_or(0);
-    layout.moe_layers.iter().map(|l| k * l.expert_bytes()).sum()
 }
 
 fn pack_path(model: &Path, dir: &Path) -> PathBuf {

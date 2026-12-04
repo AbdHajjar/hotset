@@ -12,6 +12,7 @@
 //! the kept staging units of that array while the engine computes.
 
 mod ahead;
+mod memory;
 
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -20,6 +21,8 @@ use hotset_hw::{ALIGN, Backend, Job, Reader, Region, Tier};
 use hotset_model::ModelLayout;
 use hotset_pack::Pack;
 use hotset_sim::{Cache, Policy, Semantics};
+
+pub use memory::{DEFAULT_CONTEXT, ENGINE_HEADROOM, reserve, staging_bytes};
 
 /// How a [`Runtime`] reads.
 #[derive(Debug, Clone, Copy)]
@@ -285,16 +288,10 @@ impl Runtime {
         if pack.fingerprint != model.fingerprint {
             return Err(Error::OtherModel(path.to_owned()));
         }
-        let staging = model
-            .moe_layers
-            .iter()
-            .map(|l| l.top_k as usize)
-            .max()
-            .unwrap_or(0);
         let config = Config {
             backend,
             depth,
-            staging,
+            staging: memory::staging_units(model),
         };
         Self::with_pack(pack, path, policy, slots, config)
     }
