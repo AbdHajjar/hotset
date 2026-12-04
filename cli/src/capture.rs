@@ -95,7 +95,8 @@ pub fn run(args: Args) -> anyhow::Result<()> {
         threads,
     };
     // Open the output before hours of capture rather than failing after them;
-    // the handle closes at once so the final write can rename over it.
+    // the handle closes at once so the final write can rename over it. A
+    // foreign `<out>.tmp` still fails only at that write, keeping the old trace.
     let existed = out.exists();
     OpenOptions::new()
         .write(true)
