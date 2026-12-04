@@ -81,11 +81,15 @@ fn create_new(tmp: &Path) -> std::io::Result<fs::File> {
     }
 }
 
-/// Writes `trace` to `file` and closes it.
+/// Writes `trace` to `file`, syncs and closes it.
 fn write_file(file: fs::File, trace: &Trace) -> Result<(), Error> {
     let mut out = std::io::BufWriter::new(file);
     write_to(&mut out, trace)?;
-    out.flush()?;
+    // Synced before the rename, or a crash could replace the old trace with
+    // an empty file.
+    out.into_inner()
+        .map_err(std::io::IntoInnerError::into_error)?
+        .sync_all()?;
     Ok(())
 }
 
