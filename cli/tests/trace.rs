@@ -302,7 +302,7 @@ fn simulate_with_a_profile_reports_speed_against_the_bound_until_calibrated() {
     let dense = |json: &serde_json::Value| json["policies"][0]["timing"]["dense"].as_f64().unwrap();
     let before = dense(&json);
     let out = ok(&hotset(&[
-        "calibrate".as_ref(),
+        "calibrate-compute".as_ref(),
         hw.as_os_str(),
         "--model".as_ref(),
         model.as_os_str(),
@@ -323,7 +323,7 @@ fn simulate_with_a_profile_reports_speed_against_the_bound_until_calibrated() {
         serde_json::from_str(&ok(&simulate(&["--slow", "ssd", "--json"]))).unwrap();
     assert!((dense(&json) / before - 10.0 / gbps).abs() < 1e-9, "{gbps}");
     let unknown = hotset(&[
-        "calibrate".as_ref(),
+        "calibrate-compute".as_ref(),
         hw.as_os_str(),
         "--model".as_ref(),
         model.as_os_str(),

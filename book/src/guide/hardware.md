@@ -85,7 +85,7 @@ of every expert, or stock llama.cpp when the model fits), and set the
 tier's compute rate from it:
 
 ```sh
-hotset calibrate hw.toml --model model.gguf --measured 6.59
+hotset calibrate-compute hw.toml --model model.gguf --measured 6.59
 ```
 
 This writes `compute_gbps` to the first tier (`--tier` names another): the

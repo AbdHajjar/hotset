@@ -219,7 +219,7 @@ The greedy plan read 1.51 TiB in 374.2 s against 347.7 s (1.076×).
 
 Uncalibrated predictions count bytes over bandwidth and treat compute as
 reading the weights from RAM, so they overestimate decode speed. `hotset
-calibrate --model` sets the rate a tier computes from a run with every
+calibrate-compute` sets the rate a tier computes from a run with every
 expert in memory: gpt-oss-20b with every expert pinned decoded at 6.587
 tok/s without a limit (Docker, hotset 0.1.0, the memory-limit command
 line), which gave 17.11 GB/s. The evolved gpt-oss plans' predictions on

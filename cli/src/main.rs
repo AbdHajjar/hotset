@@ -310,28 +310,34 @@ enum Command {
         file_size: u64,
     },
     /// Record a real run's speed in a hardware profile; `simulate --hw`
-    /// then reports the measured-over-predicted band. With `--model`, set
-    /// the tier's compute speed from a run that kept the whole model in
-    /// memory instead.
+    /// then reports the measured-over-predicted band.
     Calibrate {
         /// TOML profile to update.
         hw: PathBuf,
         /// Decode tok/s `simulate --hw` predicted for the run.
-        #[arg(long, value_parser = hw::parse_tps, required_unless_present = "model")]
-        predicted: Option<f64>,
+        #[arg(long, value_parser = hw::parse_tps)]
+        predicted: f64,
         /// Decode tok/s the engine measured.
         #[arg(long, value_parser = hw::parse_tps)]
         measured: f64,
         /// What was run: engine, version, command line, model.
-        #[arg(long, required_unless_present = "model")]
-        note: Option<String>,
-        /// Model of a run with every weight in memory: writes the tier's
-        /// `compute_gbps` (bytes per decode token times `--measured`),
-        /// rewriting the profile.
-        #[arg(long, conflicts_with_all = ["predicted", "note"])]
-        model: Option<PathBuf>,
+        #[arg(long)]
+        note: String,
+    },
+    /// Set a tier's compute speed from a run that kept the whole model in
+    /// memory: bytes per decode token times the measured tok/s. Drops the
+    /// runs `calibrate` recorded against the old speed.
+    CalibrateCompute {
+        /// TOML profile to update.
+        hw: PathBuf,
+        /// Model of the run.
+        #[arg(long)]
+        model: PathBuf,
+        /// Decode tok/s the engine measured.
+        #[arg(long, value_parser = hw::parse_tps)]
+        measured: f64,
         /// Tier the run computed on; the profile's first tier by default.
-        #[arg(long, requires = "model")]
+        #[arg(long)]
         tier: Option<String>,
     },
     /// Record a routing trace by running prompts through llama.cpp.
@@ -504,13 +510,13 @@ fn main() -> ExitCode {
             predicted,
             measured,
             note,
+        } => hw::calibrate(&hw, predicted, measured, note),
+        Command::CalibrateCompute {
+            hw,
             model,
+            measured,
             tier,
-        } => match (model, predicted, note) {
-            (Some(model), _, _) => hw::compute(&hw, &model, tier.as_deref(), measured),
-            (None, Some(predicted), Some(note)) => hw::calibrate(&hw, predicted, measured, note),
-            _ => unreachable!("clap requires --predicted and --note without --model"),
-        },
+        } => hw::compute(&hw, &model, tier.as_deref(), measured),
         Command::ExportJsonl { trace, out } => trace::export_jsonl(&trace, out.as_deref()),
         #[cfg(feature = "capture")]
         Command::Capture(args) => capture::run(args),

@@ -51,7 +51,7 @@ Uncalibrated predictions count bytes over bandwidth and treat compute as
 reading the weights from RAM, which overestimates decode speed: the evolved
 gpt-oss-20b plans were predicted at 7.31, 5.89 and 4.88 tok/s and measured
 at 5.26 to 5.60, 4.12 to 4.35 and 2.80 to 3.60. With the compute rate set
-by `hotset calibrate --model` from a run with every expert in memory, the
+by `hotset calibrate-compute` from a run with every expert in memory, the
 same plans were predicted at 5.25, 4.47 and 3.87. Read times predicted by the
 profile were within 8 % of `replay-io`'s measurements. Record measured runs
 with `hotset calibrate --predicted` to see the ratio next to every
