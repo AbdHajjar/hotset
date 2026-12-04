@@ -18,13 +18,13 @@ crate-type = ["cdylib", "rlib"]
 workspace = true
 
 [dependencies]
-hotset-hw = { version = "0.2.1", path = "../hw" }
-hotset-model = { version = "0.2.1", path = "../model" }
-hotset-pack = { version = "0.2.1", path = "../pack" }
-hotset-plan = { version = "0.2.1", path = "../plan" }
-hotset-runtime = { version = "0.2.1", path = "../runtime" }
-hotset-sim = { version = "0.2.1", path = "../sim" }
-hotset-trace = { version = "0.2.1", path = "../trace" }
+hotset-hw = { version = "0.3.0", path = "../hw" }
+hotset-model = { version = "0.3.0", path = "../model" }
+hotset-pack = { version = "0.3.0", path = "../pack" }
+hotset-plan = { version = "0.3.0", path = "../plan" }
+hotset-runtime = { version = "0.3.0", path = "../runtime" }
+hotset-sim = { version = "0.3.0", path = "../sim" }
+hotset-trace = { version = "0.3.0", path = "../trace" }
 serde_json = "1.0.154"
 thiserror = "2.0.21"
 
