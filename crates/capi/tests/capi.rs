@@ -266,6 +266,25 @@ fn experts_read_ahead_serve_the_next_route_and_keep_earlier_slots() {
 }
 
 #[test]
+fn a_failed_read_fails_later_routes_with_its_cause() {
+    let f = files("poisoned");
+    let h = open(&f, &plan(&f, Some(vec![2, 3]), Vec::new()));
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&f.pack)
+        .unwrap()
+        .set_len(0)
+        .unwrap();
+
+    assert!(route(h, 1, &[3, 5]).is_err());
+
+    let later = route(h, 2, &[4, 9]).unwrap_err();
+    assert!(later.contains("an earlier read failed"), "{later}");
+    // SAFETY: opened above, closed once.
+    unsafe { hotset_close(h) };
+}
+
+#[test]
 fn pins_are_served_without_reads() {
     let f = files("pins");
     let h = open(&f, &plan(&f, None, vec![(1, 4), (1, 6), (2, 0)]));

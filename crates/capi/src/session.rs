@@ -106,8 +106,8 @@ pub struct Session {
     /// MoE layer of each block, `None` for dense blocks.
     layer_of_block: Vec<Option<usize>>,
     recorder: Recorder,
-    /// Set while a request runs; still set after one failed or panicked,
-    /// when the cache may name experts whose bytes never arrived.
+    /// Set while a request runs; still set after one panicked, when the
+    /// cache may name experts whose bytes never arrived.
     busy: bool,
     /// Why decode may page, found at open.
     warning: Option<CString>,
@@ -250,8 +250,11 @@ impl Session {
         // The slot array is fixed from open, so its base outlives requests.
         let array = self.runtime.slots(layer);
         self.busy = true;
-        let served = self.runtime.request(layer, &distinct)?;
+        let served = self.runtime.request(layer, &distinct);
+        // An error that leaves unread experts in the cache poisons the
+        // runtime, which then refuses every request itself.
         self.busy = false;
+        let served = served?;
         let slot_of: Vec<i32> = served
             .iter()
             .map(|s| {
@@ -289,11 +292,11 @@ impl Session {
         Ok(self.runtime.prefetch(layer, &distinct)?)
     }
 
-    /// Fails once a request on this handle failed midway.
+    /// Fails once a request on this handle panicked midway.
     fn ready(&self) -> Result<(), Error> {
         if self.busy {
             return Err(Error::Invalid(
-                "an earlier request on this handle failed midway; open a new one".into(),
+                "an earlier request on this handle panicked midway; open a new one".into(),
             ));
         }
         Ok(())
