@@ -31,6 +31,9 @@ fn files(name: &str) -> Files {
     // Under target/, so direct reads hit a disk filesystem, not tmpfs.
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
         .join(format!("hotset-capi-{}-{name}", std::process::id()));
+    // A container reuses process ids, and the pack write refuses the empty
+    // pack an earlier run of the poisoned test left.
+    let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let model = dir.join("m.gguf");
     Moe {
