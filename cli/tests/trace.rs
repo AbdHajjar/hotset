@@ -168,6 +168,7 @@ fn import_rejects_a_trace_recorded_on_another_model() {
     assert!(!out.status.success());
     let err = String::from_utf8(out.stderr).unwrap();
     assert!(err.contains("trace does not fit the model"), "{err}");
+    assert!(err.contains("hotset capture"), "{err}");
     assert!(!dir.join("trace.hst").exists());
     fs::remove_dir_all(dir).unwrap();
 }
@@ -520,7 +521,7 @@ fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
     ]);
     let err = String::from_utf8_lossy(&wrong.stderr);
     assert!(
-        !wrong.status.success() && err.contains("record a trace with this model"),
+        !wrong.status.success() && err.contains("record one for this model"),
         "{err}"
     );
     assert!(!fresh.exists());

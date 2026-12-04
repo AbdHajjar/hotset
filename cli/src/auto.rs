@@ -28,12 +28,7 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
     // Before the probe and before the split overwrites the last run's files.
     hotset_trace::hst::read(args.trace)?
         .check_model(&layout)
-        .map_err(|e| {
-            anyhow!(
-                "{}: {e}; record a trace with this model (`hotset capture`) or pass the model the trace was recorded on",
-                args.trace.display()
-            )
-        })?;
+        .map_err(|e| anyhow!("{}: {e}", args.trace.display()))?;
     let budget = match args.budget {
         Some(b) => b,
         None => {

@@ -249,14 +249,14 @@ impl Trace {
         if let Some(fp) = &self.meta.fingerprint {
             if *fp != model.fingerprint.to_string() {
                 return Err(Error::Model(format!(
-                    "the trace was recorded for model {fp}, this model is {}",
+                    "the trace was recorded for model {fp}, this model is {}; {FIX}",
                     model.fingerprint
                 )));
             }
         }
         if self.meta.layers != expected.layers {
             return Err(Error::Model(format!(
-                "trace layers {} differ from the model's MoE layers {}",
+                "trace layers {} differ from the model's MoE layers {}; {FIX}",
                 describe(&self.meta.layers),
                 describe(&expected.layers)
             )));
@@ -264,6 +264,10 @@ impl Trace {
         Ok(())
     }
 }
+
+/// How to resolve a trace that does not fit the model.
+const FIX: &str =
+    "pass the model the trace was recorded on, or record one for this model with `hotset capture`";
 
 /// `block:experts/top_k` for each layer, for error messages.
 fn describe(layers: &[LayerMeta]) -> String {
