@@ -1,4 +1,4 @@
-//! Golden-file tests for `hotset inspect` on a synthetic model.
+//! Tests for `hotset inspect` on a synthetic model, and for commands a build lacks.
 //!
 //! Set `HOTSET_BLESS=1` to rewrite the golden files after an intended change.
 
@@ -92,4 +92,18 @@ fn inspect_names_the_file_it_cannot_read() {
     assert!(!out.status.success());
     let stderr = String::from_utf8(out.stderr).unwrap();
     assert!(stderr.contains("no-such-model.gguf"), "{stderr}");
+}
+
+#[cfg(not(feature = "capture"))]
+#[test]
+fn capture_without_the_feature_names_the_build_that_has_it() {
+    let out = hotset(&[
+        "capture".as_ref(),
+        "--model".as_ref(),
+        "model.gguf".as_ref(),
+    ]);
+
+    assert!(!out.status.success());
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert!(stderr.contains("--features capture"), "{stderr}");
 }

@@ -271,7 +271,7 @@ Options:
           GGUF model the traces were recorded on
 
       --hw <HW>
-          Hardware profile from `hotset probe` with the fast tier added
+          Hardware profile from `hotset probe`; to plan for a GPU, add a `gpu` tier by hand
 
       --train <TRAIN>
           `.hst` trace to choose the pins from
@@ -298,7 +298,7 @@ Options:
           Tier for every other expert; the profile's second if omitted
 
       --semantics <SEMANTICS>
-          How unpinned experts are served: bypass for llama.cpp, fetch for hotset's runtime
+          How unpinned experts are served: fetch for hotset-generate and hotset's runtime, bypass for stock llama.cpp with experts split between GPU and CPU
 
           Possible values:
           - fetch:  Copy it into the fast tier

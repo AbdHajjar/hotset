@@ -210,6 +210,9 @@ pub fn parse_bytes(s: &str) -> anyhow::Result<u64> {
         "M" | "MB" | "MiB" => 20,
         "G" | "GB" | "GiB" => 30,
         "T" | "TB" | "TiB" => 40,
+        _ if unit.starts_with(['.', ',']) => {
+            bail!("{s:?} is not a whole number; use a smaller unit, e.g. `2560M` for 2.5G")
+        }
         _ => bail!("unknown size suffix in {s:?}; use K, M, G or T"),
     };
     let n: u64 = n

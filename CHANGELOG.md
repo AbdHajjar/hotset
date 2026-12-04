@@ -31,6 +31,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   drive and splits the trace, so a trace of another model no longer
   overwrites the last run's train and holdout files; the error says how
   to fix it.
+- `hotset capture` on a build without the `capture` feature names the
+  build that has it instead of reporting an unknown subcommand.
+- A size such as `2.5G` reports that it is not a whole number instead of
+  an unknown suffix.
 
 ## [0.3.0] - 2026-12-04
 

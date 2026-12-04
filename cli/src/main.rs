@@ -162,7 +162,8 @@ enum Command {
         /// GGUF model the traces were recorded on.
         #[arg(long)]
         model: PathBuf,
-        /// Hardware profile from `hotset probe` with the fast tier added.
+        /// Hardware profile from `hotset probe`; to plan for a GPU, add a
+        /// `gpu` tier by hand.
         #[arg(long)]
         hw: PathBuf,
         /// `.hst` trace to choose the pins from.
@@ -184,8 +185,9 @@ enum Command {
         /// Tier for every other expert; the profile's second if omitted.
         #[arg(long)]
         slow: Option<String>,
-        /// How unpinned experts are served: bypass for llama.cpp, fetch for
-        /// hotset's runtime.
+        /// How unpinned experts are served: fetch for hotset-generate and
+        /// hotset's runtime, bypass for stock llama.cpp with experts split
+        /// between GPU and CPU.
         #[arg(long, value_enum, default_value = "bypass")]
         semantics: sim::SemanticsArg,
         /// Output plan file.
@@ -349,6 +351,13 @@ enum Command {
     /// Record a routing trace by running prompts through llama.cpp.
     #[cfg(feature = "capture")]
     Capture(capture::Args),
+    /// Stands in for `capture` so that its users learn how to get it.
+    #[cfg(not(feature = "capture"))]
+    #[command(hide = true, disable_help_flag = true)]
+    Capture {
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
     /// Write a `.hst` trace as plain JSONL.
     ExportJsonl {
         /// `.hst` trace.
@@ -528,6 +537,12 @@ fn main() -> ExitCode {
         Command::ExportJsonl { trace, out } => trace::export_jsonl(&trace, out.as_deref()),
         #[cfg(feature = "capture")]
         Command::Capture(args) => capture::run(args),
+        #[cfg(not(feature = "capture"))]
+        Command::Capture { .. } => Err(anyhow::anyhow!(
+            "this hotset was built without the `capture` feature; build it with \
+             `cargo install hotset --features capture` (needs CMake, a C++ compiler and libclang) \
+             or import a trace recorded elsewhere with `hotset import`"
+        )),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
