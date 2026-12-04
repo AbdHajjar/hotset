@@ -76,6 +76,12 @@ pub fn split(path: &Path, every: u32, train: &Path, holdout: &Path) -> anyhow::R
     let input = path
         .canonicalize()
         .with_context(|| format!("reading {}", path.display()))?;
+    if train == holdout {
+        bail!(
+            "{} is both the train and the holdout output; name two files",
+            train.display()
+        );
+    }
     for out in [train, holdout] {
         if out.canonicalize().is_ok_and(|out| out == input) {
             bail!(

@@ -129,6 +129,19 @@ fn import_analyze_split_and_export_agree_on_one_trace() {
     assert!(!out.status.success());
     assert!(String::from_utf8_lossy(&out.stderr).contains("both the trace to split"));
     assert_eq!(fs::read(&train).unwrap(), before);
+    // One file for both halves would keep only the holdout half.
+    let same = dir.join("same.hst");
+    let out = hotset(&[
+        "split".as_ref(),
+        hst_path.as_os_str(),
+        "--train".as_ref(),
+        same.as_os_str(),
+        "--holdout".as_ref(),
+        same.as_os_str(),
+    ]);
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("both the train and the holdout output"));
+    assert!(!same.exists());
 
     let exported = ok(&hotset(&["export-jsonl".as_ref(), hst_path.as_os_str()]));
     assert_eq!(

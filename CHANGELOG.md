@@ -13,8 +13,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   before loading the model instead of after.
 - The error of `hotset auto` when no budget fits names the context and
   suggests a smaller `--context`.
-- `hotset trace split` and `hotset auto` refuse to split a trace into its
-  own file, which truncated it to the train or holdout half.
+- `hotset split` and `hotset auto` refuse to split a trace into its own
+  file, which truncated it to the train or holdout half, and `hotset
+  split` refuses one file for both halves, which kept only the holdout.
 - Models with more than 65536 experts or expert tensors of zero bytes are
   rejected when read; planning a model with 65536 experts no longer panics.
 - Writing an `.hst` trace that fails partway, including the final write
