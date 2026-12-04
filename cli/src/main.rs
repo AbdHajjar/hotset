@@ -574,3 +574,12 @@ fn message(err: &anyhow::Error) -> String {
     }
     out
 }
+
+/// Threads for ggml: one per physical core. Its spinning barriers stall when
+/// threads outnumber free cores (32 threads on 16 SMT cores ran 17x slower),
+/// and llama.cpp's own default of 4 leaves most cores idle.
+// shortcut: assumes two-way SMT; pass the thread count by hand on machines without it.
+fn ggml_threads() -> u32 {
+    std::thread::available_parallelism()
+        .map_or(1, |n| u32::try_from(n.get() / 2).unwrap_or(1).max(1))
+}

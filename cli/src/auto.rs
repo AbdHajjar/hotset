@@ -54,9 +54,10 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
                     bytes(usable)
                 );
                 println!(
-                    "run: hotset-generate -m {} -c {} -p \"Your prompt\"",
+                    "run: hotset-generate -m {} -c {} -t {} -p \"Your prompt\"",
                     args.model.display(),
-                    args.context
+                    args.context,
+                    crate::ggml_threads()
                 );
                 return Ok(());
             }
@@ -116,9 +117,10 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
         pack::write(args.model, &pack, hotset_pack::ALIGNMENT, true)?;
     }
     println!(
-        "run: hotset-generate -m {} -c {} -p \"Your prompt\" --pack {} --plan {} --hw {}",
+        "run: hotset-generate -m {} -c {} -t {} -p \"Your prompt\" --pack {} --plan {} --hw {}",
         args.model.display(),
         args.context,
+        crate::ggml_threads(),
         pack.display(),
         plan.display(),
         hw.display()

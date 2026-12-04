@@ -74,13 +74,7 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     } else {
         Mode::Greedy
     };
-    // ggml's spinning thread barriers stall when threads outnumber free cores
-    // (32 threads on 16 SMT cores ran 17x slower), so default to physical cores.
-    // shortcut: assumes two-way SMT; pass --threads on machines without it.
-    let threads = args.threads.unwrap_or_else(|| {
-        std::thread::available_parallelism()
-            .map_or(1, |n| u32::try_from(n.get() / 2).unwrap_or(1).max(1))
-    });
+    let threads = args.threads.unwrap_or_else(crate::ggml_threads);
     let source = prompts_path.file_name().map_or_else(
         || prompts_path.display().to_string(),
         |n| n.to_string_lossy().into_owned(),

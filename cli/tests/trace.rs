@@ -411,6 +411,7 @@ fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
     assert!(report.contains("using "), "{report}");
     assert_eq!(plan_budget(&report).to_string(), budget);
     assert!(report.contains(" -c 4096 "), "{report}");
+    assert!(report.contains(" -t "), "{report}");
     let pack = out.join("model.hspack");
     ok(&hotset(&[
         "verify-pack".as_ref(),

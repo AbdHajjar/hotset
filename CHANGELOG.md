@@ -35,6 +35,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Every error for a trace recorded on another model, such as from
   `hotset import`, says how to fix it.
 - `hotset auto` reads the trace once instead of twice.
+- The command `hotset auto` prints passes `-t` with one thread per
+  physical core, as `hotset capture` uses, instead of leaving
+  llama.cpp's default of 4 threads.
 - `hotset capture` on a build without the `capture` feature names the
   build that has it instead of reporting an unknown subcommand.
 - A size such as `2.5G` reports that it is not a whole number instead of
