@@ -18,6 +18,14 @@ reads every miss from disk, is slower (about 3.5 to 5 tok/s against 6 to
 half the peak working set. `hotset auto` checks this and prints the stock
 command when the model fits.
 
+What does help in that case is speculative decoding with
+`hotset-speculate`. When the answer repeats the prompt (code edits,
+refactors, quoting summaries), n-gram drafts let the model check several
+tokens per weight read: about 4x on the benchmark's code prompt, with or
+without a memory limit. On free text it changes nothing. Models with an
+MTP block, such as Qwen4-35B-A3B, gain 10 to 30 % on any text. See
+"Speculative decoding" on the [benchmark page](benchmarks.md#speculative-decoding).
+
 Dense models gain nothing; there are no experts to place.
 
 ## Is it faster than Ollama or vLLM?
@@ -36,7 +44,9 @@ No. Routing comes from the model, and hotset only decides where expert
 bytes live. Every benchmark run produced the same tokens as stock llama.cpp
 on the same build. Two exceptions come from the engines, not from
 placement: llama.cpp's CUDA and CPU kernels round differently, and candle
-and llama.cpp part after some tokens for the same reason.
+and llama.cpp part after some tokens for the same reason. `hotset-speculate`
+evaluates in other batch shapes than `hotset-generate` and can part from it
+after some tokens, with or without hotset.
 
 ## Which models are supported?
 

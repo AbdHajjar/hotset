@@ -203,6 +203,61 @@ B-tree in C, with code.", tokens identical to stock; 77.7 s of the 143.2 s
 decode were synchronous reads. Qwen: hotset 49088dc, prompt "Explain how a
 hash map works.", one run each, identical tokens.
 
+## Speculative decoding
+
+`hotset-speculate` (see [Running](guide/running.md#speculative-decoding))
+against `hotset-generate`, both built from hotset 9e1e49a against
+llama.cpp b12992, in the Linux container on the Docker VM. Each prompt
+went through the chat template; 256 tokens, `-t 16`. The speculate column
+is the tool's own "decoded ... speed" line, which also counts the tokens
+accepted past `-n` (321 on the code prompt).
+
+```sh
+hotset-generate -m qwen.gguf -p "$(cat PROMPT)" -n 256 -t 16 [--pack ... --plan ... --hw ...]
+hotset-speculate -m qwen.gguf -f PROMPT -n 256 -t 16 -c 4096 --temp 0 -nr \
+    --spec-type ngram-mod [--pack ... --plan ... --hw ...]
+```
+
+Qwen3-30B-A3B Q4_K_M with two prompts. The "code" prompt is 70 lines of
+Rust with the request to add doc comments, so the answer repeats the
+input. The "train" prompt is the train question, so the answer is free
+reasoning. Both end in ` /no_think`. Two runs each:
+
+| run | prompt | hotset-generate, tok/s | hotset-speculate, tok/s |
+|---|---|---|---|
+| stock, no limit, warm cache | code | 7.29, 7.85 | 28.63, 30.82 |
+| stock, no limit, warm cache | train | 10.03, 9.97 | 9.82, 9.64 |
+| hotset greedy 4G plan, 8 GB limit, cold cache | code | 2.00, 2.37 | 8.46, 6.83 |
+| hotset greedy 4G plan, 8 GB limit, cold cache | train | 3.30, 2.40 | 2.72, 2.99 |
+
+On the code prompt every draft was accepted (285 of 285), and the tokens
+were identical to `hotset-generate` over all 256. Under the limit, misses
+fell from 91598 to 31210, because a checked batch reads each routed expert
+once for all its tokens. On the train prompt no draft was made, and the
+speed difference is within the spread between runs. That output parted
+from `hotset-generate`'s at token 74 in every run, with and without
+hotset, because the two tools evaluate the prompt in different batch
+shapes.
+
+Qwen4-35B-A3B UD-Q4_K_M with its own MTP block
+(`--spec-type draft-mtp --spec-draft-n-max 1`), auto plans as in its
+table above, train prompt, 64 tokens, cold cache. These runs used the
+prototype of `hotset-speculate` at hotset 1b90e77, which differs only in
+how it takes the hotset options:
+
+| memory limit | hotset-generate, tok/s | with MTP, tok/s |
+|---|---|---|
+| 8 GB | 3.79, 3.81, 3.10, 3.81 | 4.27, 4.07, 4.13 |
+| 6 GB | 3.59, 2.97, 3.27, 3.30 | 4.18, 4.25 |
+| 5 GB | 3.33, 2.33, 2.27, 3.23 | 3.75, 4.21 |
+
+The MTP block's drafts were accepted 88 to 91 % of the time; drafting 2 or 3
+tokens was not faster than 1. Misses per token stayed about the same, since
+checking two tokens touches about twice the experts. The gain comes from
+reading the dense weights once per two tokens. The tokens matched
+`hotset-generate` for the first 64; a 256-token run parted at token 180.
+`hotset-speculate` 9e1e49a ran 5.12 tok/s at 8 GB (one run).
+
 ## Read-ahead
 
 `--prefetch` reads the experts the next block's router predicts while the

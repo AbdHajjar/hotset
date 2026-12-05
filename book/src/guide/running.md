@@ -89,6 +89,42 @@ copied there from hotset's slots in RAM. `--prefetch` cannot be combined
 with `--gpu`. On the 4 GiB GPU measured, the GPU path was slower than
 hotset on the CPU, because every miss also crosses PCIe.
 
+### Speculative decoding
+
+Decode reads every active weight once per token, so its speed is bounded by
+memory bandwidth even when the whole model fits in RAM. `hotset-speculate`
+gets more tokens out of each read: it is llama.cpp's speculative-simple
+example with hotset's options, so a cheap source drafts tokens and the
+model checks them in one batch. It needs llama-common from llama.cpp
+b12992; configure with `-DHOTSET_SPECULATE=ON` and build the target
+`hotset-speculate`.
+
+```text
+hotset-speculate -m MODEL -f PROMPT_FILE -n N -t THREADS --temp 0
+                 --spec-type ngram-mod|draft-mtp [--spec-draft-n-max N]
+                 [--pack PACK --plan PLAN [--hw PROFILE]] [--tokens-out FILE]
+```
+
+Every other option is llama.cpp's (`--help`). `--pack`, `--plan` and
+`--hw` mean the same as for `hotset-generate`, and the prompt goes through
+the model's chat template in both tools.
+
+- `ngram-mod` drafts from n-grams already in the context. It pays off when
+  the output repeats the input, such as code edits, refactors or
+  summaries that quote. On free text the drafts get rejected and speed
+  stays about the same.
+- `draft-mtp` drafts with the model's own multi-token prediction block,
+  for models that ship one (Qwen4-35B-A3B). It helps on any text; use
+  `--spec-draft-n-max 1`.
+
+The model accepts a draft token only when it is the one greedy decoding
+would pick. But `hotset-speculate` evaluates the prompt and the drafts in
+other batch shapes than `hotset-generate`, and ggml's kernels round
+differently per batch shape. Over long outputs the text can therefore
+drift from `hotset-generate`'s after some tokens, with or without hotset,
+just as llama.cpp's CPU and CUDA outputs drift apart. See [Benchmarks](../benchmarks.md#speculative-decoding)
+for measured speeds.
+
 ## The candle example
 
 `examples/candle` decodes a Qwen3-MoE GGUF greedily on

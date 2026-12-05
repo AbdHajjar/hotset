@@ -64,6 +64,9 @@ cmake --build build --config Release --target hotset-generate
 - **macOS:** pass `target/release/libhotset_capi.dylib`.
 - **CUDA:** add `-DGGML_CUDA=ON`; with Visual Studio also pass
   `-T cuda=<toolkit path>` and `-DCUDAToolkit_ROOT=<toolkit path>`.
+- **Speculative decoding:** against llama.cpp b12992, add
+  `-DHOTSET_SPECULATE=ON` and build the target `hotset-speculate` (see
+  [Running](guide/running.md#speculative-decoding)).
 
 ## From source
 
