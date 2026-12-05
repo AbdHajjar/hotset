@@ -367,12 +367,12 @@ fn check_splits(files: &[Gguf]) -> Result<(), Error> {
     Ok(())
 }
 
-/// `blk.{L}.ffn_{part}_exps.weight` to `(L, part)`; biases and other tensors stay dense.
 /// Block index `L` of a tensor named `blk.L.*`.
 fn block_of(name: &str) -> Option<u32> {
     name.strip_prefix("blk.")?.split_once('.')?.0.parse().ok()
 }
 
+/// `blk.{L}.ffn_{part}_exps.weight` to `(L, part)`; biases and other tensors stay dense.
 fn expert_part(name: &str) -> Option<(u32, PartKind)> {
     let rest = name.strip_prefix("blk.")?;
     let (block, rest) = rest.split_once('.')?;
