@@ -34,10 +34,7 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
     if args.mtp && layout.mtp_blocks.is_empty() {
         bail!("{} has no MTP blocks; drop --mtp", args.model.display());
     }
-    // MTP drafts run the MTP blocks, whose experts are not in the pack.
-    let dense = layout
-        .dense_read_bytes
-        .saturating_add(if args.mtp { layout.mtp_bytes } else { 0 });
+    let dense = layout.resident_bytes(args.mtp);
     let budget = match args.budget {
         Some(b) => b,
         None => {

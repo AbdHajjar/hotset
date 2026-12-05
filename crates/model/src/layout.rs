@@ -294,6 +294,13 @@ impl ModelLayout {
             .collect()
     }
 
+    /// Bytes of non-expert weights that stay resident during decode, with the
+    /// MTP blocks when the engine drafts with them (their experts are not in a pack).
+    pub fn resident_bytes(&self, mtp: bool) -> u64 {
+        self.dense_read_bytes
+            .saturating_add(if mtp { self.mtp_bytes } else { 0 })
+    }
+
     /// Bytes of all routed experts in the model.
     pub fn expert_bytes(&self) -> u64 {
         self.moe_layers

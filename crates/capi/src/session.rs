@@ -129,7 +129,14 @@ impl Session {
         let placement = placement_of(&layout, &parsed, plan)?;
         let slots = placement.slots();
         // Before the slots take their share of usable memory.
-        let warning = warnings(&layout, &parsed, pack, &slots, context, false)?;
+        let warning = warnings(
+            &layout,
+            &parsed,
+            pack,
+            &slots,
+            layout.resident_bytes(false),
+            context,
+        )?;
         let backend = backend(hw, &layout, pack, depth)?;
         let runtime =
             Runtime::open_model(&layout, pack, placement.policy(), &slots, backend, depth)?;
@@ -314,7 +321,14 @@ pub fn check(
 ) -> Result<Option<CString>, Error> {
     let (layout, parsed) = load(model, plan)?;
     let slots = placement_of(&layout, &parsed, plan)?.slots();
-    warnings(&layout, &parsed, pack, &slots, context, mtp)
+    warnings(
+        &layout,
+        &parsed,
+        pack,
+        &slots,
+        layout.resident_bytes(mtp),
+        context,
+    )
 }
 
 fn load(model: &Path, plan: &Path) -> Result<(ModelLayout, Plan), Error> {
@@ -337,15 +351,14 @@ fn placement_of<'p>(
 }
 
 /// The bypass and memory warnings for `slots` slots per MoE layer of the
-/// pack at `pack`, joined by newlines; with `mtp`, the engine also drafts
-/// with the model's MTP blocks, which then stay resident.
+/// pack at `pack` beside `dense` resident bytes, joined by newlines.
 fn warnings(
     layout: &ModelLayout,
     parsed: &Plan,
     pack: &Path,
     slots: &[usize],
+    dense: u64,
     context: u64,
-    mtp: bool,
 ) -> Result<Option<CString>, Error> {
     let (slot_bytes, staging) = footprint(layout, pack, slots)?;
     let warnings: Vec<String> = [
@@ -354,9 +367,7 @@ fn warnings(
             memory_warning(
                 slot_bytes,
                 staging,
-                layout
-                    .dense_read_bytes
-                    .saturating_add(if mtp { layout.mtp_bytes } else { 0 }),
+                dense,
                 layout
                     .kv_bytes_per_token
                     .map(|per| per.saturating_mul(context)),
