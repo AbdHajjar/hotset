@@ -22,8 +22,13 @@ Dense models gain nothing; there are no experts to place.
 
 ## Is it faster than Ollama or vLLM?
 
-Not measured. Stock llama.cpp, on the benchmark page, is the engine hotset
-was compared against. vLLM and SGLang target GPUs and are not compared.
+Against Ollama 0.40.21 on CPU (see "Against Ollama" on the benchmark
+page): when the model fits in memory, decode speed is the same within the
+noise of the runs, and `hotset-generate` answers sooner because it does
+not load the whole model first. When it does not fit, Ollama did not start
+under any limit from 16 GB down to 5 GB for Qwen3-30B-A3B and refused
+Qwen4-35B-A3B, while hotset ran both at 3.4 to 6.8 tok/s. vLLM and SGLang
+target GPUs and are not compared.
 
 ## Does hotset change what the model generates?
 

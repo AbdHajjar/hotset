@@ -148,6 +148,40 @@ requests of each run.
 All runs produced the same tokens. The planner predicted 66.5 % and 54.4 %
 hits for the evolved plans on the held-out trace.
 
+## Against Ollama
+
+Ollama 0.40.21 (Docker image `ollama/ollama`, digest `8079c3b9ed3c`) on
+the same Docker VM as the memory-limit runs, CPU only. Models were
+created from the same GGUF files with `temperature 0`, `seed 0`,
+`num_predict 64`, `num_thread 16`, `num_ctx 4096` and `num_gpu 0`, and
+run with
+`ollama run --verbose` on the train prompt; the table gives Ollama's eval
+rate. hotset 7959e1b, llama.cpp b12992, `hotset-generate -t 16 -n 64`.
+Each limited run started with a dropped page cache; the server container
+had the same `--memory` limit as the hotset runs.
+
+Qwen3-30B-A3B Q4_K_M:
+
+| memory limit | Ollama, tok/s | hotset-generate, tok/s |
+|---|---|---|
+| none | 8.15 to 11.04 (5 runs) | 7.53 to 10.54 without a plan (9 runs), 9.69 and 9.90 with every expert in slots |
+| 16 GB | did not start (server killed) | 6.75 (`hotset auto --memory 16G` plan) |
+| 12 GB | did not start (server killed) | 4.96 (`hotset auto --memory 12G` plan) |
+| 8, 6, 5 GB | did not start (killed, or load timed out after 585 s) | see the Qwen3-30B-A3B table above |
+
+Without a limit both run the same ggml kernels, and the spread between
+runs on the shared VM is larger than the difference. Ollama loads the
+whole model, including a 13.4 GB repacked copy of the weights, before it
+answers: 30 to 47 s of load, 36 to 55 s until the answer was complete.
+`hotset-generate` maps the model and answered in 23 to 25 s, container
+start included. Under a limit, the repacked copy is anonymous memory the
+limit cannot evict, so Ollama's server was killed while loading.
+
+Qwen4-35B-A3B UD-Q4_K_M (35 GB) does not fit the VM. Ollama refused to
+load it under 8 and 5 GB ("unable to fit model into system memory"); a
+load without a limit exhausted the VM's memory. hotset runs it at the
+speeds in the Qwen4-35B-A3B table above.
+
 ## Without a memory limit
 
 When the whole model fits in the page cache, stock llama.cpp is faster:
