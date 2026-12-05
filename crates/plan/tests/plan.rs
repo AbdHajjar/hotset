@@ -36,6 +36,7 @@ fn model(layers: &[(u32, u32, u64)]) -> ModelLayout {
             .collect(),
         dense_blocks: vec![0],
         mtp_blocks: Vec::new(),
+        mtp_bytes: 0,
         dense_bytes: GB,
         dense_read_bytes: GB,
         kv_bytes_per_token: None,

@@ -21,6 +21,10 @@ pub struct ModelLayout {
     /// neither MoE nor dense blocks, and none of their bytes as read.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub mtp_blocks: Vec<u32>,
+    /// Bytes of the `mtp_blocks`, experts included, which an engine drafting
+    /// with them keeps resident besides `dense_read_bytes`.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub mtp_bytes: u64,
     /// Bytes of every tensor that is not a routed expert, padding excluded.
     pub dense_bytes: u64,
     /// Dense bytes one decode token reads, which must stay resident:
@@ -167,6 +171,7 @@ impl ModelLayout {
         let mut dense_bytes: u64 = 0;
         // Bytes decode never reads whole: lookup tables and MTP blocks.
         let (mut embedding, mut unread, mut separate_head) = (0, 0u64, false);
+        let mut mtp_bytes: u64 = 0;
         for (file, (gguf, &len)) in files.iter().zip(file_lens).enumerate() {
             let file =
                 u16::try_from(file).map_err(|_| Error::Mismatch("more than 65535 files".into()))?;
@@ -174,6 +179,7 @@ impl ModelLayout {
                 if block_of(&t.name).is_some_and(|b| (first_mtp..n_blocks).contains(&b)) {
                     dense_bytes = dense_bytes.saturating_add(size);
                     unread = unread.saturating_add(size);
+                    mtp_bytes = mtp_bytes.saturating_add(size);
                     continue;
                 }
                 let Some((block, kind)) = expert_part(&t.name) else {
@@ -262,6 +268,7 @@ impl ModelLayout {
             moe_layers,
             dense_blocks,
             mtp_blocks: (first_mtp..n_blocks).collect(),
+            mtp_bytes,
             dense_bytes,
             dense_read_bytes: dense_bytes - unread - if separate_head { embedding } else { 0 },
             kv_bytes_per_token,
@@ -349,6 +356,10 @@ fn kv_bytes_per_token(files: &[Gguf], arch: &str, n_blocks: u32) -> Option<u64> 
     kv_heads
         .checked_mul(k.checked_add(v)?)?
         .checked_mul(2 * attending)
+}
+
+fn is_zero(n: &u64) -> bool {
+    *n == 0
 }
 
 /// Split files must be numbered `0..n` of `n`; a single file may omit the keys.

@@ -612,6 +612,7 @@ fn trailing_mtp_blocks_are_neither_moe_nor_read() {
     );
     assert!(layout.dense_blocks.is_empty());
     assert_eq!(layout.mtp_blocks, [1]);
+    assert_eq!(layout.mtp_bytes, (2 * 64 + 4) * 34);
     assert_eq!(layout.dense_bytes, (2 * 64 + 4) * 34);
     assert_eq!(layout.dense_read_bytes, 0);
 }
