@@ -6,8 +6,8 @@ use std::path::Path;
 
 use hotset_hw::{Backend, Profile};
 use hotset_model::ModelLayout;
-use hotset_plan::Plan;
-use hotset_runtime::{Config, ENGINE_HEADROOM, Runtime, fastest_backend, reserve};
+use hotset_plan::{Placement, Plan};
+use hotset_runtime::{Config, ENGINE_HEADROOM, Runtime, fastest_backend, footprint, reserve};
 use hotset_sim::Semantics;
 
 use crate::recorder::Recorder;
@@ -125,50 +125,14 @@ impl Session {
         depth: usize,
         context: u64,
     ) -> Result<Self, Error> {
-        let layout = ModelLayout::open(model).map_err(|source| Error::Model {
-            path: model.display().to_string(),
-            source,
-        })?;
-        let parsed = Plan::read(plan)?;
-        let placement = parsed
-            .placement(&layout)
-            .map_err(|source| Error::Placement {
-                path: plan.display().to_string(),
-                source,
-            })?;
+        let (layout, parsed) = load(model, plan)?;
+        let placement = placement(&layout, &parsed, plan)?;
+        let slots = placement.slots();
+        // Before the slots take their share of usable memory.
+        let warning = warning(&layout, &parsed, pack, &slots, context)?;
         let backend = backend(hw, &layout, pack, depth)?;
-        // Before the slots take their share of it.
-        let usable = hotset_hw::usable_memory().ok();
-        let runtime = Runtime::open_model(
-            &layout,
-            pack,
-            placement.policy(),
-            &placement.slots(),
-            backend,
-            depth,
-        )?;
-        let warnings: Vec<String> = [
-            (parsed.semantics == Semantics::Bypass).then(|| BYPASS_WARNING.to_owned()),
-            // At open only the slots are committed; staging follows on the
-            // first token of each layer.
-            usable.and_then(|u| {
-                memory_warning(
-                    runtime.resident_bytes(),
-                    runtime.kept_bytes() - runtime.resident_bytes(),
-                    layout.dense_read_bytes,
-                    layout
-                        .kv_bytes_per_token
-                        .map(|per| per.saturating_mul(context)),
-                    context,
-                    u,
-                )
-            }),
-        ]
-        .into_iter()
-        .flatten()
-        .collect();
-        let warning = (!warnings.is_empty())
-            .then(|| CString::new(warnings.join("\n")).expect("the messages hold no NUL"));
+        let runtime =
+            Runtime::open_model(&layout, pack, placement.policy(), &slots, backend, depth)?;
         let mut layer_of_block = vec![None; layout.n_blocks as usize];
         for (l, layer) in layout.moe_layers.iter().enumerate() {
             layer_of_block[layer.block as usize] = Some(l);
@@ -336,6 +300,75 @@ impl Session {
     pub fn write_trace(&mut self, path: &Path) -> Result<(), Error> {
         Ok(self.recorder.write(path)?)
     }
+}
+
+/// Why decode with the plan at `plan` may run slowly on this machine,
+/// found without opening the runtime; `context` sizes the KV cache.
+pub fn check(
+    model: &Path,
+    pack: &Path,
+    plan: &Path,
+    context: u64,
+) -> Result<Option<CString>, Error> {
+    let (layout, parsed) = load(model, plan)?;
+    let slots = placement(&layout, &parsed, plan)?.slots();
+    warning(&layout, &parsed, pack, &slots, context)
+}
+
+fn load(model: &Path, plan: &Path) -> Result<(ModelLayout, Plan), Error> {
+    let layout = ModelLayout::open(model).map_err(|source| Error::Model {
+        path: model.display().to_string(),
+        source,
+    })?;
+    Ok((layout, Plan::read(plan)?))
+}
+
+fn placement<'p>(
+    layout: &ModelLayout,
+    parsed: &'p Plan,
+    plan: &Path,
+) -> Result<Placement<'p>, Error> {
+    parsed.placement(layout).map_err(|source| Error::Placement {
+        path: plan.display().to_string(),
+        source,
+    })
+}
+
+/// The bypass and memory warnings for `slots` slots per MoE layer of the
+/// pack at `pack`, joined by newlines.
+fn warning(
+    layout: &ModelLayout,
+    parsed: &Plan,
+    pack: &Path,
+    slots: &[usize],
+    context: u64,
+) -> Result<Option<CString>, Error> {
+    let (slot_bytes, staging) = footprint(layout, pack, slots)?;
+    let warnings: Vec<String> = [
+        (parsed.semantics == Semantics::Bypass).then(|| BYPASS_WARNING.to_owned()),
+        hotset_hw::usable_memory().ok().and_then(|usable| {
+            memory_warning(
+                slot_bytes,
+                staging,
+                layout.dense_read_bytes,
+                layout
+                    .kv_bytes_per_token
+                    .map(|per| per.saturating_mul(context)),
+                context,
+                usable,
+            )
+        }),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    Ok((!warnings.is_empty()).then(|| {
+        CString::new(warnings.join(
+            "
+",
+        ))
+        .expect("the messages hold no NUL")
+    }))
 }
 
 /// The backend `hw` rates fastest for reads of the largest expert from its

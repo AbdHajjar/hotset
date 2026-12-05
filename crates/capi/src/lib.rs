@@ -23,6 +23,7 @@ pub use session::{Error, Session, Stats, Tensor};
 
 thread_local! {
     static LAST_ERROR: RefCell<CString> = RefCell::new(CString::default());
+    static CHECK_WARNING: RefCell<Option<CString>> = const { RefCell::new(None) };
 }
 
 fn set_error(message: &str) {
@@ -113,12 +114,59 @@ pub unsafe extern "C" fn hotset_open(
         } else {
             depth
         };
-        let context = match context {
-            0 => hotset_runtime::DEFAULT_CONTEXT,
-            n => n as u64,
-        };
-        let session = Session::open(model, pack, plan, hw, depth, context)?;
+        let session = Session::open(model, pack, plan, hw, depth, tokens(context))?;
         Ok(Box::into_raw(Box::new(session)))
+    })
+}
+
+/// The context size an engine passed, 0 meaning the default.
+fn tokens(context: usize) -> u64 {
+    match context {
+        0 => hotset_runtime::DEFAULT_CONTEXT,
+        n => n as u64,
+    }
+}
+
+/// Sets `*warning` to what [`hotset_warning`] would report for a
+/// [`hotset_open`] with the same arguments, or NULL, without allocating the
+/// slots: 0 on success, -1 on failure.
+///
+/// An engine calls it first so a plan too large for the machine is reported
+/// before its slots exhaust memory.
+///
+/// # Safety
+/// `model`, `pack` and `plan` are NULL or NUL-terminated strings valid for
+/// the call, and `warning` is valid for a write. The text stays valid until
+/// the next `hotset_check` on this thread.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn hotset_check(
+    model: *const c_char,
+    pack: *const c_char,
+    plan: *const c_char,
+    context: usize,
+    warning: *mut *const c_char,
+) -> c_int {
+    guard(-1, || {
+        if warning.is_null() {
+            return Err(Error::Invalid("hotset_check got a NULL warning".into()));
+        }
+        // SAFETY: the caller passes NULL or NUL-terminated strings.
+        let (model, pack, plan) = unsafe {
+            (
+                path(model, "model")?,
+                path(pack, "pack")?,
+                path(plan, "plan")?,
+            )
+        };
+        let found = session::check(model, pack, plan, tokens(context))?;
+        let text = CHECK_WARNING.with(|w| {
+            let mut w = w.borrow_mut();
+            *w = found;
+            w.as_deref().map_or(ptr::null(), CStr::as_ptr)
+        });
+        // SAFETY: checked non-NULL, valid for a write per the contract.
+        unsafe { *warning = text };
+        Ok(0)
     })
 }
 

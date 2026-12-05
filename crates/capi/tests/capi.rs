@@ -7,8 +7,9 @@ use std::path::{Path, PathBuf};
 use std::ptr;
 
 use hotset_capi::{
-    Session, Stats, Tensor, hotset_close, hotset_find_tensor, hotset_last_error, hotset_open,
-    hotset_prefetch, hotset_read_stats, hotset_route, hotset_trace_write, hotset_warning,
+    Session, Stats, Tensor, hotset_check, hotset_close, hotset_find_tensor, hotset_last_error,
+    hotset_open, hotset_prefetch, hotset_read_stats, hotset_route, hotset_trace_write,
+    hotset_warning,
 };
 use hotset_hw::{Profile, Source, System, Tier};
 use hotset_model::ModelLayout;
@@ -311,12 +312,52 @@ fn a_plan_scored_for_another_engine_opens_with_a_warning() {
     let mut bypass: Plan = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
     bypass.semantics = Semantics::Bypass;
     fs::write(&path, serde_json::to_string(&bypass).unwrap()).unwrap();
+    let checked = check(&f, &path).unwrap().expect("a bypass plan warns");
+    assert!(checked.contains("--semantics fetch"), "{checked}");
     let h = open(&f, &path);
     // SAFETY: an open handle; the text lives as long as it.
     let warning = unsafe { CStr::from_ptr(hotset_warning(h)) }.to_string_lossy();
-    assert!(warning.contains("--semantics fetch"), "{warning}");
+    assert_eq!(warning, checked);
     // SAFETY: the handle is open and closed once.
     unsafe { hotset_close(h) };
+}
+
+#[test]
+fn a_check_finds_nothing_for_a_plan_that_fits_and_names_a_missing_plan() {
+    let f = files("check");
+    // The synthetic model's slots and 1 GiB of headroom fit on any test machine.
+    assert_eq!(
+        check(&f, &plan(&f, Some(vec![2, 3]), Vec::new())).unwrap(),
+        None
+    );
+    let err = check(&f, &f.dir.join("missing.json")).unwrap_err();
+    assert!(err.contains("missing.json"), "{err}");
+}
+
+/// What `hotset_check` reports for the plan at `plan`, or the last error.
+fn check(f: &Files, plan: &Path) -> Result<Option<String>, String> {
+    let c = |p: &Path| CString::new(p.to_str().unwrap()).unwrap();
+    let (model, pack, plan) = (c(&f.model), c(&f.pack), c(plan));
+    let mut warning = ptr::null();
+    // SAFETY: NUL-terminated paths and a writable pointer for the call.
+    let status = unsafe {
+        hotset_check(
+            model.as_ptr(),
+            pack.as_ptr(),
+            plan.as_ptr(),
+            0,
+            &raw mut warning,
+        )
+    };
+    if status != 0 {
+        return Err(last_error());
+    }
+    Ok((!warning.is_null()).then(|| {
+        // SAFETY: non-NULL text valid until the next check on this thread.
+        unsafe { CStr::from_ptr(warning) }
+            .to_string_lossy()
+            .into_owned()
+    }))
 }
 
 #[test]

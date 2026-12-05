@@ -56,6 +56,14 @@ hotset *hotset_open(const char *model, const char *pack, const char *plan,
  * when nothing was found at open. The text lives as long as the handle. */
 const char *hotset_warning(const hotset *h);
 
+/* Sets `*warning` to what hotset_warning would report for a hotset_open
+ * with the same arguments, or NULL, without allocating the slots: 0 on
+ * success, -1 on failure. Call it first so a plan too large for the machine
+ * is reported before its slots exhaust memory. The text stays valid until
+ * the next hotset_check on this thread. */
+int hotset_check(const char *model, const char *pack, const char *plan,
+                 size_t context, const char **warning);
+
 /* Closes a handle; NULL is ignored. No tensor may still point at its slots
  * when the engine computes. */
 void hotset_close(hotset *h);

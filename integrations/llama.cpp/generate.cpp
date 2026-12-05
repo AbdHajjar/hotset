@@ -179,12 +179,17 @@ int main(int argc, char ** argv) {
     hotset *       h = nullptr;
     hotset_llama * g = nullptr;
     if (!o.pack.empty()) {
+        // Before the slots exist: a plan too large for the machine may not survive their allocation.
+        const char * w = nullptr;
+        if (hotset_check(o.model.c_str(), o.pack.c_str(), o.plan.c_str(), (size_t) o.n_ctx, &w) != 0) {
+            die(hotset_last_error());
+        }
+        if (w != nullptr) {
+            std::fprintf(stderr, "hotset: %s\n", w);
+        }
         h = hotset_open(o.model.c_str(), o.pack.c_str(), o.plan.c_str(), o.hw.empty() ? nullptr : o.hw.c_str(), 0, (size_t) o.n_ctx);
         if (h == nullptr) {
             die(hotset_last_error());
-        }
-        if (const char * w = hotset_warning(h)) {
-            std::fprintf(stderr, "hotset: %s\n", w);
         }
         g = hotset_llama_new(h, llama_model_n_layer(model), o.prefetch);
         if (gpu != nullptr && !hotset_llama_offload(g, model, ggml_backend_dev_buffer_type(gpu))) {

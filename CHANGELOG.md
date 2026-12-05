@@ -11,6 +11,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `hotset merge` joins traces of one model, such as one hotset-generate
   run per prompt, into one trace that `hotset split` can divide by
   sequence.
+- `hotset_check` in the C ABI reports the warning `hotset_warning` would
+  give for the same open without allocating the slots, so an engine sees
+  that a plan does not fit before its slots run out of memory. The
+  llama.cpp glue calls it before `hotset_open`.
 
 ### Changed
 
