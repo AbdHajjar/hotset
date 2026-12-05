@@ -221,7 +221,7 @@ hotset-speculate -m qwen.gguf -f PROMPT -n 256 -t 16 -c 4096 --temp 0 -nr \
 Qwen3-30B-A3B Q4_K_M with two prompts. The "code" prompt is 70 lines of
 Rust with the request to add doc comments, so the answer repeats the
 input. The "train" prompt is the train question, so the answer is free
-reasoning. Both end in ` /no_think`. Two runs each:
+reasoning. Only the code prompt ends in ` /no_think`. Two runs each:
 
 | run | prompt | hotset-generate, tok/s | hotset-speculate, tok/s |
 |---|---|---|---|
@@ -257,6 +257,33 @@ checking two tokens touches about twice the experts. The gain comes from
 reading the dense weights once per two tokens. The tokens matched
 `hotset-generate` for the first 64; a 256-token run parted at token 180.
 `hotset-speculate` 9e1e49a ran 5.12 tok/s at 8 GB (one run).
+
+Qwen4-35B-A3B again, 256 tokens on both prompts, 8 GB limit, cold cache,
+hotset bdb1dd4, two runs each. `--spec-type` takes a list; the first
+source that drafts wins, so `ngram-mod,draft-mtp` drafts from n-grams
+when the answer repeats the prompt and from the MTP block otherwise.
+Runs with MTP add `--spec-draft-n-max 1`:
+
+| tool, drafts | plan | code, tok/s | train, tok/s |
+|---|---|---|---|
+| hotset-generate | 8 GB auto | 3.86, 3.86 | 4.31, 4.39 |
+| hotset-speculate, `ngram-mod` | 8 GB auto | 12.61, 12.11 | 4.14, 4.18 |
+| hotset-speculate, `draft-mtp` | 8 GB auto | 0.57, 0.59 | 5.55, 5.53 |
+| hotset-speculate, `ngram-mod,draft-mtp` | 8 GB auto | 5.30, 2.63 | 5.69, 5.66 |
+| hotset-speculate, `draft-mtp` | 6 GB auto | 4.58, 4.50 | 4.98, 4.93 |
+| hotset-speculate, `ngram-mod,draft-mtp` | 6 GB auto | 11.65, 11.10 | 4.56, 4.68 |
+
+With MTP and the 8 GB plan, the code prompt's longer context ran out of
+memory: the target model spent 405 ms per checked token against 31 ms
+with n-gram drafts, and the same run without a limit decoded 5.24 tok/s.
+The MTP block's experts are not in the pack and come from the mapped
+model file, outside the plan's budget. The plan for a 2 GB smaller
+limit removed the collapse.
+
+All `hotset-speculate` runs on the code prompt produced the same tokens,
+but they part from `hotset-generate`'s at the first token after the empty
+think block. Stock llama.cpp without hotset parts at the same token, so
+the batch shape of the 729-token prompt causes it, not placement.
 
 A separate draft model did not pay off. Qwen3-0.6B Q8_0 drafting for
 Qwen3-30B-A3B (`--spec-type draft-simple -md qwen3-0.6b-q8_0.gguf

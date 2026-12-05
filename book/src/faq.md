@@ -21,10 +21,10 @@ command when the model fits.
 What does help in that case is speculative decoding with
 `hotset-speculate`. When the answer repeats the prompt (code edits,
 refactors, quoting summaries), n-gram drafts let the model check several
-tokens per weight read: 3.5 to 4x on the benchmark's code prompt, with or
+tokens per weight read: 3 to 4x on the benchmark's code prompt, with or
 without a memory limit. On free text it changes nothing. On Qwen4-35B-A3B,
-whose MTP block drafts on any text, the one prompt measured gained 12 to
-26 %. See
+whose MTP block drafts on any text, free text gained 12 to 29 %; under a
+memory limit that needs a plan about 2 GB below the limit. See
 "Speculative decoding" on the [benchmark page](benchmarks.md#speculative-decoding).
 
 Dense models gain nothing; there are no experts to place.

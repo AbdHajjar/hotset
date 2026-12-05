@@ -124,6 +124,15 @@ runs over their common prefix.
   outside hotset's placement. On a CPU it was slower than no drafts for
   Qwen3-30B-A3B, whose 3B active parameters leave little to save.
 
+`--spec-type` takes a comma-separated list, and the first source that
+drafts wins. `ngram-mod,draft-mtp` drafts from n-grams when the output
+repeats the input and from the MTP block otherwise; on Qwen4-35B-A3B it
+was the best setting across both kinds of text. The MTP block's experts
+are not in the pack: they are read from the mapped model file, and
+neither the plan's budget nor the load warning counts them. Under a
+memory limit, use `draft-mtp` with a plan made for about 2 GB less than
+the limit; with the full plan, decode collapsed on longer contexts.
+
 The model accepts a draft token only when it is the one greedy decoding
 would pick. But `hotset-speculate` evaluates the prompt and the drafts in
 other batch shapes than `hotset-generate`, and ggml's kernels round
