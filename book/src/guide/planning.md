@@ -14,12 +14,12 @@ and `G` suffixes (powers of 1024) or plain bytes.
 
 | planner | what it pins | use it for |
 |---|---|---|
-| `greedy` | single experts, by request count in the training trace | the hotset runtime |
-| `layers` (default) | whole MoE blocks, chosen exactly by enumerating counts per expert size | llama.cpp's `-ot` placement |
+| `greedy` (default) | single experts, by request count in the training trace | the hotset runtime |
+| `layers` | whole MoE blocks, chosen exactly by enumerating counts per expert size | llama.cpp's `-ot` placement |
 
-`--semantics` must match the engine that will run the plan: `fetch` for the
-hotset runtime, which copies every miss into a slot, and `bypass` (the
-default) for llama.cpp with experts split between GPU and CPU, which
+`--semantics` must match the engine that will run the plan: `fetch` (the
+default) for the hotset runtime, which copies every miss into a slot, and
+`bypass` for llama.cpp with experts split between GPU and CPU, which
 computes a miss where it lives.
 
 `plan` prints the predicted tok/s, hit rate and share of the bound on both

@@ -136,8 +136,8 @@ fn simulate<'py>(
 /// placement on the train trace and, if given, the holdout trace.
 #[pyfunction]
 #[pyo3(signature = (
-    model, hw, train, budget, *, holdout = None, planner = "layers".into(), fast = None,
-    slow = None, semantics = "bypass".into()
+    model, hw, train, budget, *, holdout = None, planner = "greedy".into(), fast = None,
+    slow = None, semantics = "fetch".into()
 ))]
 #[expect(clippy::too_many_arguments, reason = "mirrors `hotset plan`")]
 fn plan<'py>(

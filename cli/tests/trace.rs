@@ -574,6 +574,8 @@ fn plan_writes_a_plan_that_exports_to_llama_cpp_arguments() {
             budget.as_ref(),
             "--planner".as_ref(),
             planner.as_ref(),
+            "--semantics".as_ref(),
+            "bypass".as_ref(),
             "--out".as_ref(),
             out.as_os_str(),
         ])
@@ -691,6 +693,8 @@ fn replay_io_reads_the_misses_of_a_plan_from_the_pack() {
         budget.as_ref(),
         "--planner".as_ref(),
         "greedy".as_ref(),
+        "--semantics".as_ref(),
+        "bypass".as_ref(),
         "--out".as_ref(),
         plan.as_os_str(),
     ]));

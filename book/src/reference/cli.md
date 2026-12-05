@@ -304,7 +304,7 @@ Options:
           - layers: Whole layers; what llama.cpp can place
           - greedy: Single experts
 
-          [default: layers]
+          [default: greedy]
 
       --fast <FAST>
           Tier for the dense weights and the pins; the profile's first if omitted
@@ -319,7 +319,7 @@ Options:
           - fetch:  Copy it into the fast tier
           - bypass: Compute it where it lives; admit by choice
 
-          [default: bypass]
+          [default: fetch]
 
       --out <OUT>
           Output plan file

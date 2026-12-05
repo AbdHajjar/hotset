@@ -185,7 +185,7 @@ enum Command {
         #[arg(long, value_parser = sim::parse_bytes)]
         budget: u64,
         /// How experts are chosen.
-        #[arg(long, value_enum, default_value = "layers")]
+        #[arg(long, value_enum, default_value = "greedy")]
         planner: plan::PlannerArg,
         /// Tier for the dense weights and the pins; the profile's first if
         /// omitted.
@@ -197,7 +197,7 @@ enum Command {
         /// How unpinned experts are served: fetch for hotset-generate and
         /// hotset's runtime, bypass for stock llama.cpp with experts split
         /// between GPU and CPU.
-        #[arg(long, value_enum, default_value = "bypass")]
+        #[arg(long, value_enum, default_value = "fetch")]
         semantics: sim::SemanticsArg,
         /// Output plan file.
         #[arg(long)]

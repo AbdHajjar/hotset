@@ -30,6 +30,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   state. `hotset auto` reserved four times the KV cache of such a model
   (Qwen4-35B-A3B: 80 instead of 328 MiB at 4096 tokens), and leaves that
   memory to experts now.
+- `hotset plan` and the Python `plan` default to `--planner greedy
+  --semantics fetch`, the plan hotset-generate and the runtime run.
+  The old defaults made whole-block plans for stock llama.cpp, which
+  predicted the wrong speed when such a plan was run with hotset. Pass
+  `--planner layers --semantics bypass` for `hotset export --target
+  llama-cpp`.
 
 ### Fixed
 

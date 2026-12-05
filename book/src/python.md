@@ -75,8 +75,8 @@ Places experts within the budget and scores the placement.
 | argument | default | meaning |
 |---|---|---|
 | `holdout` | `None` | trace to score the plan on besides `train` |
-| `planner` | `"layers"` | `"layers"` or `"greedy"` |
-| `semantics` | `"bypass"` | `"fetch"` for the hotset runtime, `"bypass"` for llama.cpp |
+| `planner` | `"greedy"` | `"greedy"` or `"layers"` |
+| `semantics` | `"fetch"` | `"fetch"` for the hotset runtime, `"bypass"` for llama.cpp |
 | `fast`, `slow` | `None` | tier names |
 
 Returns the plan as a dict, in the format `hotset plan` writes; dump it as

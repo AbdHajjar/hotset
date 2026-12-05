@@ -67,7 +67,8 @@ def test_evolve_judges_a_child_against_its_parent(fixture_dir, tmp_path):
         fixture_dir / "train.hst",
         BUDGET,
     )
-    assert parent["planner"] == "layers"
+    assert parent["planner"] == "greedy"
+    assert parent["semantics"] == "fetch"
     parent_file = tmp_path / "gen0.json"
     parent_file.write_text(json.dumps(parent))
     outcome = hotset.evolve(
