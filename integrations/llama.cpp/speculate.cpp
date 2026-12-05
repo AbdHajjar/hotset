@@ -65,6 +65,10 @@ int main(int argc, char ** argv) {
         fprintf(stderr, "--pack and --plan go together\n");
         return 1;
     }
+    if (!hw.empty() && pack.empty()) {
+        fprintf(stderr, "--hw needs --pack and --plan\n");
+        return 1;
+    }
 
     common_params params;
 
