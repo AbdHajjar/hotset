@@ -52,7 +52,7 @@ pub fn llama_cpp(plan: &Plan, model: &ModelLayout) -> Result<Vec<String>, Error>
         // pins and scores assume they are copied in.
         return Err(Error::Export(
             "the plan was scored for fetching experts, llama.cpp computes them in place; \
-             plan with --semantics bypass"
+             plan with --planner layers --semantics bypass"
                 .into(),
         ));
     }
