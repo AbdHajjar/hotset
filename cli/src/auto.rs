@@ -138,8 +138,8 @@ fn command(args: &Args<'_>) -> String {
     let (model, context, threads) = (args.model.display(), args.context, crate::ggml_threads());
     if args.mtp {
         format!(
-            "hotset-speculate -m {model} -c {context} -t {threads} -f prompt.txt --temp 0 \
-             --spec-type ngram-mod,draft-mtp --spec-draft-n-max 1"
+            "hotset-speculate -m {model} -c {context} -t {threads} -p \"Your prompt\" \
+             --temp 0 --spec-type ngram-mod,draft-mtp --spec-draft-n-max 1"
         )
     } else {
         format!("hotset-generate -m {model} -c {context} -t {threads} -p \"Your prompt\"")
