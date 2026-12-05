@@ -7,12 +7,17 @@ if(NOT LLAMA_CPP_DIR OR NOT HOTSET_CAPI)
     message(FATAL_ERROR "set LLAMA_CPP_DIR to a llama.cpp checkout and HOTSET_CAPI to the built hotset_capi library")
 endif()
 
+# hotset-speculate needs llama-common's speculative API (llama.cpp b12992 or
+# a compatible later version); hotset-generate needs only llama.h.
+option(HOTSET_SPECULATE "build hotset-speculate (needs llama-common from llama.cpp b12992)" OFF)
+
 set(CMAKE_CXX_STANDARD 17)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 foreach(opt LLAMA_BUILD_TESTS LLAMA_BUILD_TOOLS LLAMA_BUILD_EXAMPLES LLAMA_BUILD_SERVER LLAMA_BUILD_APP
-            LLAMA_BUILD_COMMON LLAMA_OPENSSL LLAMA_CURL)
+            LLAMA_OPENSSL LLAMA_CURL)
     set(${opt} OFF CACHE BOOL "" FORCE)
 endforeach()
+set(LLAMA_BUILD_COMMON ${HOTSET_SPECULATE} CACHE BOOL "" FORCE)
 add_subdirectory(${LLAMA_CPP_DIR} llama.cpp EXCLUDE_FROM_ALL)
 
 add_library(hotset_llama STATIC hotset_llama.cpp)
@@ -23,4 +28,9 @@ add_executable(hotset-generate generate.cpp)
 target_link_libraries(hotset-generate PRIVATE hotset_llama)
 if(WIN32)
     target_link_libraries(hotset-generate PRIVATE psapi)
+endif()
+
+if(HOTSET_SPECULATE)
+    add_executable(hotset-speculate speculate.cpp)
+    target_link_libraries(hotset-speculate PRIVATE hotset_llama llama-common)
 endif()
