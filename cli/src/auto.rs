@@ -17,6 +17,7 @@ pub struct Args<'a> {
     pub budget: Option<u64>,
     pub memory: Option<u64>,
     pub context: u64,
+    pub mtp: bool,
 }
 
 /// Probes, plans and packs for `model` in `dir`, reusing a profile and a
@@ -30,6 +31,13 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
     recorded
         .check_model(&layout)
         .map_err(|e| anyhow!("{}: {e}", args.trace.display()))?;
+    if args.mtp && layout.mtp_blocks.is_empty() {
+        bail!("{} has no MTP blocks; drop --mtp", args.model.display());
+    }
+    // MTP drafts run the MTP blocks, whose experts are not in the pack.
+    let dense = layout
+        .dense_read_bytes
+        .saturating_add(if args.mtp { layout.mtp_bytes } else { 0 });
     let budget = match args.budget {
         Some(b) => b,
         None => {
@@ -37,9 +45,7 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
                 Some(m) => m,
                 None => hotset_hw::usable_memory()?,
             };
-            let model = layout
-                .dense_read_bytes
-                .saturating_add(layout.expert_bytes());
+            let model = dense.saturating_add(layout.expert_bytes());
             let kv = layout.kv_bytes(args.context);
             if layout.kv_bytes_per_token.is_none() {
                 println!("KV cache size unknown from the model's metadata; reserving none");
@@ -55,15 +61,17 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
                     bytes(model),
                     bytes(usable)
                 );
-                println!(
-                    "run: hotset-generate -m {} -c {} -t {} -p \"Your prompt\"",
-                    args.model.display(),
-                    args.context,
-                    crate::ggml_threads()
-                );
+                println!("run: {}", command(args));
                 return Ok(());
             }
-            budget(&layout, kv, args.context, usable, args.memory.is_some())?
+            budget(
+                &layout,
+                dense,
+                kv,
+                args.context,
+                usable,
+                args.memory.is_some(),
+            )?
         }
     };
     println!("expert budget {}", bytes(budget));
@@ -119,10 +127,8 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
         pack::write(args.model, &pack, hotset_pack::ALIGNMENT, true)?;
     }
     println!(
-        "run: hotset-generate -m {} -c {} -t {} -p \"Your prompt\" --pack {} --plan {} --hw {}",
-        args.model.display(),
-        args.context,
-        crate::ggml_threads(),
+        "run: {} --pack {} --plan {} --hw {}",
+        command(args),
         pack.display(),
         plan.display(),
         hw.display()
@@ -130,23 +136,37 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// The largest expert budget that leaves the dense weights, the runtime's
-/// staging, `kv` bytes of KV cache for `context` tokens and
+/// The command that runs `args.model` without hotset's options.
+fn command(args: &Args<'_>) -> String {
+    let (model, context, threads) = (args.model.display(), args.context, crate::ggml_threads());
+    if args.mtp {
+        format!(
+            "hotset-speculate -m {model} -c {context} -t {threads} -f prompt.txt --temp 0 \
+             --spec-type ngram-mod,draft-mtp --spec-draft-n-max 1"
+        )
+    } else {
+        format!("hotset-generate -m {model} -c {context} -t {threads} -p \"Your prompt\"")
+    }
+}
+
+/// The largest expert budget that leaves `dense` bytes of resident weights,
+/// the runtime's staging, `kv` bytes of KV cache for `context` tokens and
 /// [`hotset_runtime::ENGINE_HEADROOM`] of `usable` bytes.
 fn budget(
     layout: &ModelLayout,
+    dense: u64,
     kv: u64,
     context: u64,
     usable: u64,
     given: bool,
 ) -> anyhow::Result<u64> {
     let staging = staging_bytes(layout);
-    let spare = usable.saturating_sub(reserve(staging, layout.dense_read_bytes, kv));
+    let spare = usable.saturating_sub(reserve(staging, dense, kv));
     if spare == 0 {
         bail!(
             "{} of memory leaves nothing for experts beside {} of dense weights, {} of staging and {} of KV cache for {context} tokens; pass {}",
             bytes(usable),
-            bytes(layout.dense_read_bytes),
+            bytes(dense),
             bytes(staging),
             bytes(kv),
             if given {
@@ -163,4 +183,33 @@ fn budget(
 fn pack_path(model: &Path, dir: &Path) -> PathBuf {
     let stem = model.file_stem().unwrap_or_default().to_string_lossy();
     dir.join(format!("{stem}.hspack"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mtp_command_drafts_with_mtp_and_ngrams_in_one_line() {
+        let path = Path::new("m.gguf");
+        let args = Args {
+            model: path,
+            trace: path,
+            every: 5,
+            dir: path,
+            budget: None,
+            memory: None,
+            context: 4096,
+            mtp: true,
+        };
+        let line = command(&args);
+        assert!(
+            line.starts_with("hotset-speculate -m m.gguf -c 4096 "),
+            "{line}"
+        );
+        assert!(
+            line.contains("--temp 0 --spec-type ngram-mod,draft-mtp --spec-draft-n-max 1"),
+            "{line}"
+        );
+    }
 }

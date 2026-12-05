@@ -538,6 +538,22 @@ fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
     ]);
     let err = String::from_utf8_lossy(&zero.stderr);
     assert!(!zero.status.success() && err.contains("--context"), "{err}");
+    // Without MTP blocks, --mtp would print a command that cannot draft.
+    let no_mtp = hotset(&[
+        "auto".as_ref(),
+        "--model".as_ref(),
+        model.as_os_str(),
+        "--trace".as_ref(),
+        trace.as_os_str(),
+        "--dir".as_ref(),
+        out.as_os_str(),
+        "--mtp".as_ref(),
+    ]);
+    let err = String::from_utf8_lossy(&no_mtp.stderr);
+    assert!(
+        !no_mtp.status.success() && err.contains("has no MTP blocks; drop --mtp"),
+        "{err}"
+    );
     fs::remove_dir_all(dir).unwrap();
 }
 

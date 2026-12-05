@@ -16,7 +16,10 @@ that fits the memory available now, evolves the plan, writes the pack and
 prints the `hotset-generate` command that runs it. The budget leaves room
 for the dense weights, staging, 1 GiB for the engine and the KV cache,
 which the model's metadata sizes for a 4096-token context; `--context`
-sets another, and the printed command passes it as `-c`. If the whole
+sets another, and the printed command passes it as `-c`. For a model
+with a multi-token prediction block, such as Qwen4-35B-A3B, `--mtp` also
+leaves room for that block and prints a `hotset-speculate` command that
+drafts with it (see [Speculative decoding](guide/running.md#speculative-decoding)). If the whole
 model fits in memory beside the KV cache and 1 GiB, it plans nothing and prints the stock
 command instead: a model that fits runs as fast without hotset. Pass
 `--memory 6G` to plan for a container limit or another machine, or
