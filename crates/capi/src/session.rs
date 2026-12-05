@@ -126,10 +126,10 @@ impl Session {
         context: u64,
     ) -> Result<Self, Error> {
         let (layout, parsed) = load(model, plan)?;
-        let placement = placement(&layout, &parsed, plan)?;
+        let placement = placement_of(&layout, &parsed, plan)?;
         let slots = placement.slots();
         // Before the slots take their share of usable memory.
-        let warning = warning(&layout, &parsed, pack, &slots, context)?;
+        let warning = warnings(&layout, &parsed, pack, &slots, context)?;
         let backend = backend(hw, &layout, pack, depth)?;
         let runtime =
             Runtime::open_model(&layout, pack, placement.policy(), &slots, backend, depth)?;
@@ -311,8 +311,8 @@ pub fn check(
     context: u64,
 ) -> Result<Option<CString>, Error> {
     let (layout, parsed) = load(model, plan)?;
-    let slots = placement(&layout, &parsed, plan)?.slots();
-    warning(&layout, &parsed, pack, &slots, context)
+    let slots = placement_of(&layout, &parsed, plan)?.slots();
+    warnings(&layout, &parsed, pack, &slots, context)
 }
 
 fn load(model: &Path, plan: &Path) -> Result<(ModelLayout, Plan), Error> {
@@ -323,7 +323,7 @@ fn load(model: &Path, plan: &Path) -> Result<(ModelLayout, Plan), Error> {
     Ok((layout, Plan::read(plan)?))
 }
 
-fn placement<'p>(
+fn placement_of<'p>(
     layout: &ModelLayout,
     parsed: &'p Plan,
     plan: &Path,
@@ -336,7 +336,7 @@ fn placement<'p>(
 
 /// The bypass and memory warnings for `slots` slots per MoE layer of the
 /// pack at `pack`, joined by newlines.
-fn warning(
+fn warnings(
     layout: &ModelLayout,
     parsed: &Plan,
     pack: &Path,
@@ -362,13 +362,8 @@ fn warning(
     .into_iter()
     .flatten()
     .collect();
-    Ok((!warnings.is_empty()).then(|| {
-        CString::new(warnings.join(
-            "
-",
-        ))
-        .expect("the messages hold no NUL")
-    }))
+    Ok((!warnings.is_empty())
+        .then(|| CString::new(warnings.join("\n")).expect("the messages hold no NUL")))
 }
 
 /// The backend `hw` rates fastest for reads of the largest expert from its
