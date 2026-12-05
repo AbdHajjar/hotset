@@ -15,8 +15,8 @@ it.
 | GPU | entry-level 4 GiB GPU on PCIe 3.0 x16 (GPU runs only) |
 | Disk | consumer NVMe SSD |
 | OS | Windows (native runs); a Linux container with cgroup v2 under Docker (memory-limit runs) |
-| llama.cpp | `d8123504`, built the same way for stock and hotset runs |
-| Models | `gpt-oss-20b-MXFP4.gguf` from ggml-org/gpt-oss-20b-GGUF (commit 41e8a94d), 12.1 GB; Qwen3-30B-A3B Q4_K_M, 18.6 GB (48 blocks of 128 experts, top-8); OLMoE-1B-7B-0125-Instruct Q4_K_M from allenai/OLMoE-1B-7B-0125-Instruct-GGUF, 4.2 GB (16 blocks of 64 experts, top-8); DeepSeek-V2-Lite-Chat Q4_K_M from mradermacher/DeepSeek-V2-Lite-Chat-GGUF, 10.4 GB (26 MoE blocks of 64 experts, top-6); Mixtral-8x7B-Instruct-v0.1 Q4_K_M from mradermacher/Mixtral-8x7B-Instruct-v0.1-GGUF, 28.4 GB (32 blocks of 8 experts, top-2) |
+| llama.cpp | `d8123504` (b12992 for Qwen4-35B-A3B), built the same way for stock and hotset runs |
+| Models | `gpt-oss-20b-MXFP4.gguf` from ggml-org/gpt-oss-20b-GGUF (commit 41e8a94d), 12.1 GB; Qwen3-30B-A3B Q4_K_M, 18.6 GB (48 blocks of 128 experts, top-8); OLMoE-1B-7B-0125-Instruct Q4_K_M from allenai/OLMoE-1B-7B-0125-Instruct-GGUF, 4.2 GB (16 blocks of 64 experts, top-8); DeepSeek-V2-Lite-Chat Q4_K_M from mradermacher/DeepSeek-V2-Lite-Chat-GGUF, 10.4 GB (26 MoE blocks of 64 experts, top-6); Mixtral-8x7B-Instruct-v0.1 Q4_K_M from mradermacher/Mixtral-8x7B-Instruct-v0.1-GGUF, 28.4 GB (32 blocks of 8 experts, top-2); Qwen4-35B-A3B UD-Q4_K_M, 35 GB (see its section) |
 
 Plans were made from traces captured with `hotset capture` (36 prompts in
 6 domains, 128 tokens each) and split with `hotset split --every 5`. The
@@ -101,6 +101,32 @@ llama.cpp runs it without MLA and its KV cache holds 1.05 GiB at the default 409
 tokens of context. Plans that left no room for it ran at 0.71 to 0.91
 tok/s under the same limits, with hit rates up to 61 %: the dense weights
 were evicted. `auto` and the load-time warning now reserve the KV cache.
+
+### Qwen4-35B-A3B
+
+Qwen4-35B-A3B UD-Q4_K_M from unsloth/Qwen4-35B-A3B-GGUF, two files,
+35 GB (40 MoE blocks of 256 experts, top-8, plus one multi-token
+prediction block llama.cpp does not run). The pinned llama.cpp does not
+know this architecture, so stock and hotset ran on llama.cpp b12992
+(`a274a39`) with the same glue, 64 tokens instead of 128. The trace came
+from `hotset-generate --trace` on the 36 prompts, merged with
+`hotset merge`. Plans from `hotset auto --memory M` at hotset d2041c5,
+which sized the budgets at 3.95 GiB, 1.95 GiB and 974 MiB. hotset ran
+twice per limit, stock once.
+
+| memory limit | stock llama.cpp, tok/s | hotset, tok/s | plan budget | hit rate |
+|---|---|---|---|---|
+| 8 GB | 0.136 | 4.24, 4.21 | 3.95 GiB | 70.2 % |
+| 6 GB | 0.080 | 4.00, 4.00 | 1.95 GiB | 60.1 % |
+| 5 GB | 0.086 | 3.61, 3.50 | 974 MiB | 47.9 % |
+
+The model is larger than the VM's memory, so stock llama.cpp pages
+weights in on every token even without a limit. Every dense matrix of
+this quantization is Q8_0, about 2.2 GiB read per token beside the
+routed experts; that read bounds decode, which is why the hit rate moves
+the speed little. Plans with 1024M and 1600M under 5 GB ran as fast as
+the 974 MiB plan; a 2048M plan ran at 0.21 tok/s with the dense weights
+evicted.
 
 ### What the profile adds
 
