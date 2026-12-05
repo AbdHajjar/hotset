@@ -4,6 +4,7 @@
 // --gpu puts every layer on the GPU; hotset then keeps its slots there and
 // the expert weights in host memory, as stock does with --cpu-moe.
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -231,9 +232,14 @@ int main(int argc, char ** argv) {
 
     using clock         = std::chrono::steady_clock;
     const auto t0       = clock::now();
-    llama_batch batch   = llama_batch_get_one(prompt.data(), (int) prompt.size());
-    check(llama_decode(ctx, batch), "prompt");
-    const auto t1       = clock::now();
+    llama_batch batch{};
+    // llama_decode takes at most n_batch tokens per call
+    for (size_t i = 0; i < prompt.size(); i += cparams.n_batch) {
+        const int n = (int) std::min<size_t>(cparams.n_batch, prompt.size() - i);
+        batch       = llama_batch_get_one(prompt.data() + i, n);
+        check(llama_decode(ctx, batch), "prompt");
+    }
+    const auto t1 = clock::now();
 
     llama_sampler * smpl = llama_sampler_init_greedy();
     std::vector<llama_token> out;
