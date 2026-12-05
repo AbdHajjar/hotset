@@ -120,6 +120,9 @@ runs over their common prefix.
 - `draft-mtp` drafts with the model's own multi-token prediction block,
   for models that ship one (Qwen4-35B-A3B). It drafts on any text, not
   only on repeats; use `--spec-draft-n-max 1`.
+- A separate small draft model (`--spec-type draft-simple -md`) runs
+  outside hotset's placement. On a CPU it was slower than no drafts for
+  Qwen3-30B-A3B, whose 3B active parameters leave little to save.
 
 The model accepts a draft token only when it is the one greedy decoding
 would pick. But `hotset-speculate` evaluates the prompt and the drafts in

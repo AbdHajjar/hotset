@@ -258,6 +258,15 @@ reading the dense weights once per two tokens. The tokens matched
 `hotset-generate` for the first 64; a 256-token run parted at token 180.
 `hotset-speculate` 9e1e49a ran 5.12 tok/s at 8 GB (one run).
 
+A separate draft model did not pay off. Qwen3-0.6B Q8_0 drafting for
+Qwen3-30B-A3B (`--spec-type draft-simple -md qwen3-0.6b-q8_0.gguf
+--spec-draft-n-max 8`, hotset b308562, stock, no limit, warm cache)
+decoded 7.67 and 8.00 tok/s on the train prompt (59 % of drafts
+accepted) and 9.55 and 10.67 tok/s on the code prompt (95 %), against
+about 10 and 30 tok/s above. With 3B active parameters the target model
+is cheap per token, so a 0.6B draft costs too much, and checking a batch
+of drafts reads more distinct experts than one token does.
+
 ## Read-ahead
 
 `--prefetch` reads the experts the next block's router predicts while the
