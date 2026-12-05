@@ -346,6 +346,7 @@ fn check(f: &Files, plan: &Path) -> Result<Option<String>, String> {
             pack.as_ptr(),
             plan.as_ptr(),
             0,
+            0,
             &raw mut warning,
         )
     };

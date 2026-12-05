@@ -58,12 +58,13 @@ const char *hotset_warning(const hotset *h);
 
 /* Sets `*warning` to what hotset_warning would report for a hotset_open
  * with the same arguments, or NULL, without allocating the slots: 0 on
- * success, -1 on failure with `*warning` untouched. Call it first so a
- * plan too large for the machine is reported before its slots exhaust
- * memory. The text stays valid until the next hotset_check on this
- * thread. */
+ * success, -1 on failure with `*warning` untouched. With `mtp` nonzero the
+ * memory warning also counts the model's MTP blocks, which an engine
+ * drafting with them keeps resident. Call it first so a plan too large for
+ * the machine is reported before its slots exhaust memory. The text stays
+ * valid until the next hotset_check on this thread. */
 int hotset_check(const char *model, const char *pack, const char *plan,
-                 size_t context, const char **warning);
+                 size_t context, int mtp, const char **warning);
 
 /* Closes a handle; NULL is ignored. No tensor may still point at its slots
  * when the engine computes. */

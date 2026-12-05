@@ -104,8 +104,11 @@ int main(int argc, char ** argv) {
             return 1;
         }
         // Before the slots exist: a plan too large for the machine may not survive their allocation.
-        const char * w = nullptr;
-        if (hotset_check(params.model.path.c_str(), pack.c_str(), plan.c_str(), (size_t) params.n_ctx, &w) != 0) {
+        // MTP drafts run the model's MTP block, whose experts are not in the pack.
+        const auto & types = params.speculative.types;
+        const int    mtp   = std::find(types.begin(), types.end(), COMMON_SPECULATIVE_TYPE_DRAFT_MTP) != types.end();
+        const char * w     = nullptr;
+        if (hotset_check(params.model.path.c_str(), pack.c_str(), plan.c_str(), (size_t) params.n_ctx, mtp, &w) != 0) {
             fprintf(stderr, "hotset: %s\n", hotset_last_error());
             return 1;
         }

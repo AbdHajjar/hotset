@@ -182,7 +182,7 @@ int main(int argc, char ** argv) {
     if (!o.pack.empty()) {
         // Before the slots exist: a plan too large for the machine may not survive their allocation.
         const char * w = nullptr;
-        if (hotset_check(o.model.c_str(), o.pack.c_str(), o.plan.c_str(), (size_t) o.n_ctx, &w) != 0) {
+        if (hotset_check(o.model.c_str(), o.pack.c_str(), o.plan.c_str(), (size_t) o.n_ctx, 0, &w) != 0) {
             die(hotset_last_error());
         }
         if (w != nullptr) {

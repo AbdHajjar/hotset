@@ -129,7 +129,9 @@ fn tokens(context: usize) -> u64 {
 
 /// Sets `*warning` to what [`hotset_warning`] would report for a
 /// [`hotset_open`] with the same arguments, or NULL, without allocating the
-/// slots: 0 on success, -1 on failure.
+/// slots: 0 on success, -1 on failure. With `mtp` nonzero the memory warning
+/// also counts the model's MTP blocks, which an engine drafting with them
+/// keeps resident.
 ///
 /// An engine calls it first so a plan too large for the machine is reported
 /// before its slots exhaust memory.
@@ -144,6 +146,7 @@ pub unsafe extern "C" fn hotset_check(
     pack: *const c_char,
     plan: *const c_char,
     context: usize,
+    mtp: c_int,
     warning: *mut *const c_char,
 ) -> c_int {
     guard(-1, || {
@@ -158,7 +161,7 @@ pub unsafe extern "C" fn hotset_check(
                 path(plan, "plan")?,
             )
         };
-        let found = session::check(model, pack, plan, tokens(context))?;
+        let found = session::check(model, pack, plan, tokens(context), mtp != 0)?;
         let text = CHECK_WARNING.with(|w| {
             let mut w = w.borrow_mut();
             *w = found;
