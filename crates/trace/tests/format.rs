@@ -163,6 +163,18 @@ proptest! {
 }
 
 #[test]
+fn merge_refuses_traces_of_another_model() {
+    let t = trace(&[(8, 2)], 1, 4, |i, k| (i + k) % 8);
+    let mut other = t.clone();
+    other.meta.fingerprint = Some("other".into());
+    let err = merge(&[t, other]).unwrap_err();
+    assert!(
+        matches!(&err, Error::Invalid(m) if m.contains("trace 2") && m.contains("model fingerprint")),
+        "{err}"
+    );
+}
+
+#[test]
 fn traces_longer_than_one_chunk_round_trip() {
     let t = trace(&[(8, 2)], 1, 70_000, |i, _| i % 7);
     assert_eq!(hst::read_bytes(&to_hst(&t)).unwrap(), t);
