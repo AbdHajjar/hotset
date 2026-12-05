@@ -22,7 +22,9 @@ use hotset_model::ModelLayout;
 use hotset_pack::Pack;
 use hotset_sim::{Cache, Policy, Semantics};
 
-pub use memory::{DEFAULT_CONTEXT, ENGINE_HEADROOM, footprint, reserve, staging_bytes};
+pub use memory::{
+    DEFAULT_CONTEXT, ENGINE_HEADROOM, footprint, reserve, slot_budget, staging_bytes,
+};
 
 /// How a [`Runtime`] reads.
 #[derive(Debug, Clone, Copy)]
@@ -325,7 +327,7 @@ impl Runtime {
         let mut layers = Vec::with_capacity(slots.len());
         for (l, (layer, &n)) in pack.layers.iter().zip(slots).enumerate() {
             let len = usize::try_from(layer.expert_bytes()).expect("an expert fits in memory");
-            let stride = memory::stride(layer, alignment);
+            let stride = memory::stride(layer.expert_bytes(), alignment);
             let experts = layer.experts.len();
             let kept = config.staging.min(experts);
             let mut units = Region::reserve(n + experts, stride).map_err(Error::Memory)?;

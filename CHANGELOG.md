@@ -43,6 +43,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `hotset auto` counts staging and slots padded to the pack alignment and
+  whole pages, as the runtime commits them, so an auto plan no longer
+  triggers the memory warning by a few MB.
 - `hotset auto` rejects `--context 0`, which printed a command
   hotset-generate refuses. hotset-generate now rejects a `-c` below 1
   before loading the model instead of after.

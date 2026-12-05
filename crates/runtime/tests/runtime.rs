@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 use hotset_hw::{Backend, CurvePoint, Source, Tier};
 use hotset_model::ModelLayout;
 use hotset_pack::{ALIGNMENT, Pack};
-use hotset_runtime::{Config, Error, Runtime, Slots, footprint};
+use hotset_runtime::{Config, Error, Runtime, Slots, footprint, slot_budget, staging_bytes};
 use hotset_sim::{Cache, Policy, Semantics};
 use hotset_synth::Moe;
 use proptest::prelude::*;
@@ -428,6 +428,30 @@ fn footprint_counts_the_slots_and_staging_open_model_commits() {
     assert_eq!(staging, rt.kept_bytes() - rt.resident_bytes());
     let short = footprint(&model, pack(), &[1, 1]).unwrap_err();
     assert!(short.to_string().contains("rewrite the pack"), "{short}");
+}
+
+#[test]
+fn auto_sizes_staging_and_slots_as_open_model_commits_them() {
+    let model = ModelLayout::open(&pack().with_file_name("m.gguf")).unwrap();
+    let (_, staging) = footprint(&model, pack(), &[0, 0, 0]).unwrap();
+    assert_eq!(staging_bytes(&model), staging);
+    // The synthetic experts are smaller than a page, so padding is large.
+    let expert = model.moe_layers[0].expert_bytes();
+    for spare in [0, 1 << 16, 10 << 16, 1 << 20] {
+        let budget = slot_budget(&model, spare);
+        let slots = usize::try_from(budget / expert).unwrap();
+        // However the planner spreads the slots, they fit; one more does not.
+        for spread in [
+            [slots, 0, 0],
+            [slots / 3, slots / 3, slots - 2 * (slots / 3)],
+        ] {
+            assert!(
+                footprint(&model, pack(), &spread).unwrap().0 <= spare,
+                "{spare} {spread:?}"
+            );
+        }
+        assert!(footprint(&model, pack(), &[slots + 1, 0, 0]).unwrap().0 > spare);
+    }
 }
 
 #[test]

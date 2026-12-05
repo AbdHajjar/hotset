@@ -4,7 +4,7 @@ use std::path::Path;
 
 use hotset_hw::Region;
 use hotset_model::ModelLayout;
-use hotset_pack::{Layer, Pack};
+use hotset_pack::Pack;
 
 use crate::Error;
 
@@ -27,23 +27,49 @@ pub(crate) fn staging_units(model: &ModelLayout) -> usize {
         .unwrap_or(0)
 }
 
-/// Bytes of the staging units [`crate::Runtime::open_model`] keeps, before
-/// alignment and page rounding pad them.
+/// Bytes of the staging units [`crate::Runtime::open_model`] keeps for a
+/// pack with the default alignment, padded as [`footprint`] counts them.
 pub fn staging_bytes(model: &ModelLayout) -> u64 {
     let units = staging_units(model) as u64;
     model
         .moe_layers
         .iter()
-        .map(|l| units * l.expert_bytes())
+        .map(|l| units * unit(l.expert_bytes(), DEFAULT_ALIGNMENT))
         .sum()
 }
 
-/// Distance between the slots of `layer`: an expert padded to the pack's
-/// `alignment`.
-pub(crate) fn stride(layer: &Layer, alignment: usize) -> usize {
-    usize::try_from(layer.expert_bytes())
+/// The largest expert budget, counted unpadded as plans count it, whose
+/// slots fit in `spare` bytes once padded as [`footprint`] counts them, for a
+/// pack with the default alignment.
+pub fn slot_budget(model: &ModelLayout, spare: u64) -> u64 {
+    // Each layer's slots grow by its unit / expert ratio; scaling by the
+    // smallest inverse ratio bounds every mix of slots the planner picks.
+    model
+        .moe_layers
+        .iter()
+        .map(|l| {
+            let e = l.expert_bytes();
+            let fit = u128::from(spare) * u128::from(e) / u128::from(unit(e, DEFAULT_ALIGNMENT));
+            u64::try_from(fit).expect("at most spare")
+        })
+        .min()
+        .unwrap_or(spare)
+}
+
+const DEFAULT_ALIGNMENT: usize = hotset_pack::ALIGNMENT as usize;
+
+/// Distance between the slots of experts of `expert_bytes`, padded to the
+/// pack's `alignment`.
+pub(crate) fn stride(expert_bytes: u64, alignment: usize) -> usize {
+    usize::try_from(expert_bytes)
         .expect("an expert fits in memory")
         .next_multiple_of(alignment)
+}
+
+/// Bytes a slot or staging unit of an expert of `expert_bytes` commits:
+/// [`Region::reserve`] rounds each stride up to whole pages.
+fn unit(expert_bytes: u64, alignment: usize) -> u64 {
+    Region::unit_bytes(stride(expert_bytes, alignment)) as u64
 }
 
 /// The pack at `path`, refused when it was written for another model.
@@ -83,8 +109,7 @@ pub fn footprint(model: &ModelLayout, path: &Path, slots: &[usize]) -> Result<(u
         .iter()
         .zip(slots)
         .fold((0, 0), |(slot_bytes, staging_bytes), (layer, &n)| {
-            // Region::reserve rounds each unit up to whole pages.
-            let unit = Region::unit_bytes(stride(layer, alignment)) as u64;
+            let unit = unit(layer.expert_bytes(), alignment);
             let kept = staging.min(layer.experts.len()) as u64;
             (slot_bytes + n as u64 * unit, staging_bytes + kept * unit)
         }))

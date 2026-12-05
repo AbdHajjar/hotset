@@ -468,14 +468,10 @@ fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
         "{report}"
     );
     // Memory short of the model leaves the experts what dense weights,
-    // staging, KV cache and the 1 GiB headroom do not take.
+    // staging, KV cache and the 1 GiB headroom do not take, less the page
+    // padding the runtime adds to each slot and staging unit.
     let layout = ModelLayout::open(&model).unwrap();
-    let top_k = layout.moe_layers.iter().map(|l| u64::from(l.top_k)).max();
-    let staging: u64 = layout
-        .moe_layers
-        .iter()
-        .map(|l| top_k.unwrap() * l.expert_bytes())
-        .sum();
+    let staging = hotset_runtime::staging_bytes(&layout);
     let kv = layout.kv_bytes_per_token.unwrap_or(0) * 8192;
     let spare = (layout.expert_bytes() - staging) / 2;
     assert!(spare > 0);
@@ -486,7 +482,9 @@ fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
         "--context".as_ref(),
         "8192".as_ref(),
     ]);
-    assert_eq!(plan_budget(&report), spare, "{report}");
+    let budget_fit = hotset_runtime::slot_budget(&layout, spare);
+    assert!(0 < budget_fit && budget_fit < spare);
+    assert_eq!(plan_budget(&report), budget_fit, "{report}");
     // Too little memory for the dense weights and headroom leaves no budget.
     let short = hotset(&[
         "auto".as_ref(),

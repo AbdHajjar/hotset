@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, anyhow, bail};
 use hotset_model::ModelLayout;
-use hotset_runtime::{reserve, staging_bytes};
+use hotset_runtime::{reserve, slot_budget, staging_bytes};
 use hotset_sim::Semantics;
 
 use crate::inspect::bytes;
@@ -156,7 +156,8 @@ fn budget(
             }
         );
     }
-    Ok(spare)
+    // The planner counts experts unpadded; the runtime pads each slot.
+    Ok(slot_budget(layout, spare))
 }
 
 fn pack_path(model: &Path, dir: &Path) -> PathBuf {
