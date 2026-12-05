@@ -14,7 +14,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `hotset_check` in the C ABI reports the warning `hotset_warning` would
   give for the same open without allocating the slots, so an engine sees
   that a plan does not fit before its slots run out of memory. The
-  llama.cpp glue calls it before `hotset_open`.
+  llama.cpp glue calls it before `hotset_open`. Its `mtp` argument also
+  counts the model's MTP blocks, which `hotset-speculate` sets when it
+  drafts with them.
+- `hotset auto --mtp` leaves room for the model's MTP blocks, whose
+  experts are not in the pack, and prints a `hotset-speculate` command
+  that drafts with them. The model layout reports their size as
+  `mtp_bytes`.
 - `hotset-speculate`, llama.cpp's speculative-simple example with hotset
   placement, built with `-DHOTSET_SPECULATE=ON` against llama.cpp b12992.
   It drafts tokens from n-grams of the context (`--spec-type ngram-mod`)

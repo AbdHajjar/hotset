@@ -24,7 +24,7 @@ refactors, quoting summaries), n-gram drafts let the model check several
 tokens per weight read: 3 to 4x on the benchmark's code prompt, with or
 without a memory limit. On free text it changes nothing. On Qwen4-35B-A3B,
 whose MTP block drafts on any text, free text gained 12 to 29 %; under a
-memory limit that needs a plan about 2 GB below the limit. See
+memory limit, plan with `hotset auto --mtp` so the block fits too. See
 "Speculative decoding" on the [benchmark page](benchmarks.md#speculative-decoding).
 
 Dense models gain nothing; there are no experts to place.
