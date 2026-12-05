@@ -203,7 +203,9 @@ struct hotset_llama {
                 std::memcpy(&b.ids[i1 * k + i0], ids + i1 * t->nb[1] + i0 * t->nb[0], sizeof(int32_t));
             }
         }
-        if (hotset_route(h, (uint32_t) block, b.ids.data(), (size_t) k, (size_t) n, b.slots.data()) != 0) {
+        // A batch without outputs leaves the last block no rows: llama.cpp
+        // drops them before its FFN, so there is nothing to route.
+        if (n > 0 && hotset_route(h, (uint32_t) block, b.ids.data(), (size_t) k, (size_t) n, b.slots.data()) != 0) {
             return fail(hotset_last_error());
         }
         if (pool != nullptr) {
@@ -490,8 +492,11 @@ bool hotset_llama_offload(hotset_llama * g, const llama_model * model, ggml_back
 
 bool hotset_llama_eval(ggml_tensor * t, bool ask, void * user) {
     auto * g = static_cast<hotset_llama *>(user);
+    // ggml stops only the current split when an observation returns false;
+    // asking for every node stops each later split after its first node
+    // instead of running it whole, with expert matmuls on unrouted ids.
     if (!g->error.empty()) {
-        return false;
+        return ask;
     }
     const int block = node_block(t->name, k_topk);
     if (ask) {
