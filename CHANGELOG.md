@@ -19,7 +19,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   placement, built with `-DHOTSET_SPECULATE=ON` against llama.cpp b12992.
   It drafts tokens from n-grams of the context (`--spec-type ngram-mod`)
   or the model's own MTP block (`--spec-type draft-mtp`) and checks them
-  in one batch, so one read of the weights yields several tokens.
+  in one batch, so one read of the weights yields several tokens. With
+  `--pack` it needs `-c` and keeps the expert weights in host memory.
 
 ### Changed
 
@@ -51,9 +52,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - hotset-generate decodes prompts longer than one batch (512 tokens) in
   chunks; before, such a prompt failed.
 - The llama.cpp glue accepts a batch that asks for no outputs, whose last
-  block routes no rows, and after an error stops every split of the graph
-  instead of the current one; the later splits could read the slots with
-  unrouted expert ids and crash.
+  block routes no rows. After an error it runs at most the first node of
+  each later split instead of all of it; the later splits could read the
+  slots with unrouted expert ids and crash.
 - `hotset auto` counts staging and slots padded to the pack alignment and
   whole pages, as the runtime commits them, so an auto plan no longer
   triggers the memory warning by a few MB.

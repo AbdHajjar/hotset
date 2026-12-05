@@ -100,22 +100,26 @@ b12992; configure with `-DHOTSET_SPECULATE=ON` and build the target
 `hotset-speculate`.
 
 ```text
-hotset-speculate -m MODEL -f PROMPT_FILE -n N -t THREADS --temp 0
+hotset-speculate -m MODEL -f PROMPT_FILE -n N -t THREADS -c CTX --temp 0
                  --spec-type ngram-mod|draft-mtp [--spec-draft-n-max N]
                  [--pack PACK --plan PLAN [--hw PROFILE]] [--tokens-out FILE]
 ```
 
 Every other option is llama.cpp's (`--help`). `--pack`, `--plan` and
 `--hw` mean the same as for `hotset-generate`, and the prompt goes through
-the model's chat template in both tools.
+the model's chat template in both tools. With `--pack`, `-c` is required
+(llama.cpp's default would be the model's training context), and the
+expert weights stay in host memory even when layers run on a GPU.
+`--tokens-out` can hold a few accepted draft tokens past `-n`; compare
+runs over their common prefix.
 
 - `ngram-mod` drafts from n-grams already in the context. It pays off when
   the output repeats the input, such as code edits, refactors or
   summaries that quote. On free text the drafts get rejected and speed
   stays about the same.
 - `draft-mtp` drafts with the model's own multi-token prediction block,
-  for models that ship one (Qwen4-35B-A3B). It helps on any text; use
-  `--spec-draft-n-max 1`.
+  for models that ship one (Qwen4-35B-A3B). It drafts on any text, not
+  only on repeats; use `--spec-draft-n-max 1`.
 
 The model accepts a draft token only when it is the one greedy decoding
 would pick. But `hotset-speculate` evaluates the prompt and the drafts in
