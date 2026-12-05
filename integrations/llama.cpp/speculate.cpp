@@ -94,6 +94,11 @@ int main(int argc, char ** argv) {
 
     hotset * h = nullptr;
     if (!pack.empty()) {
+        // hotset sizes its KV reserve from the context, and 0 would mean the model's training context.
+        if (params.n_ctx <= 0) {
+            fprintf(stderr, "hotset: pass the context size with -c when using --pack\n");
+            return 1;
+        }
         // Before the slots exist: a plan too large for the machine may not survive their allocation.
         const char * w = nullptr;
         if (hotset_check(params.model.path.c_str(), pack.c_str(), plan.c_str(), (size_t) params.n_ctx, &w) != 0) {
@@ -114,6 +119,8 @@ int main(int argc, char ** argv) {
         // a warmup pass would read every expert; repacked copies would bypass the slots
         params.warmup = false;
         params.no_extra_bufts = true;
+        // the slots are host memory, so the expert weights they replace must stay in host memory too
+        params.tensor_buft_overrides.insert(params.tensor_buft_overrides.begin(), llm_ffn_exps_cpu_override());
     }
     // load the target model
     auto llama_init_tgt = common_init_from_params(params);
@@ -482,13 +489,15 @@ int main(int argc, char ** argv) {
                 (unsigned long long) st.hits, (unsigned long long) st.misses, st.read_seconds);
     }
 
-    // the contexts go before the glue whose callback they hold
+    // No compute runs after this; the glue restores the expert tensors while the model still owns them.
     smpl.reset();
     spec_init.reset();
-    llama_init_tgt.reset();
     if (h != nullptr) {
         hotset_llama_free(g_glue);
         g_glue = nullptr;
+    }
+    llama_init_tgt.reset();
+    if (h != nullptr) {
         hotset_close(h);
     }
 

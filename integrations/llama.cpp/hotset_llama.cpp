@@ -449,6 +449,10 @@ struct hotset_llama {
                         std::to_string(block));
         }
         if (pool == nullptr) {
+            // the slots are host memory; a device backend would read them as device pointers
+            if (!in_host(w)) {
+                return fail(std::string(w->name) + " must be in host memory without hotset_llama_offload");
+            }
             const hotset_tensor & s = it->second.slots;
             w->data                 = const_cast<void *>(s.data);
             w->ne[2]                = (int64_t) s.slots;
