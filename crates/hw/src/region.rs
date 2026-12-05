@@ -21,7 +21,7 @@ impl Region {
     /// Reserves `units` units of at least `unit` bytes each, rounded up to
     /// whole pages, none committed.
     pub fn reserve(units: usize, unit: usize) -> io::Result<Self> {
-        let unit = unit.max(1).next_multiple_of(sys::page_size());
+        let unit = Self::unit_bytes(unit);
         let len = units
             .checked_mul(unit)
             .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "region too large"))?;
@@ -30,6 +30,11 @@ impl Region {
             unit,
             committed: vec![false; units],
         })
+    }
+
+    /// Bytes per unit of a region reserved with `unit`-byte units.
+    pub fn unit_bytes(unit: usize) -> usize {
+        unit.max(1).next_multiple_of(sys::page_size())
     }
 
     /// Address of unit 0; unit `i` starts `i * unit` bytes after it.

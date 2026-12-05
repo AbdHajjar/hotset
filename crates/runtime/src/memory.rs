@@ -1,6 +1,12 @@
 //! What a run needs in memory beside its expert slots.
 
+use std::path::Path;
+
+use hotset_hw::Region;
 use hotset_model::ModelLayout;
+use hotset_pack::Pack;
+
+use crate::Error;
 
 /// Memory an engine needs beside the expert slots, staging, dense weights
 /// and KV cache: compute buffers and the OS. Plans that left less measured
@@ -30,6 +36,34 @@ pub fn staging_bytes(model: &ModelLayout) -> u64 {
         .iter()
         .map(|l| units * l.expert_bytes())
         .sum()
+}
+
+/// Distance between the slots of one layer: an expert of `len` bytes
+/// padded to the pack's `alignment`.
+pub(crate) fn stride(len: usize, alignment: usize) -> usize {
+    len.next_multiple_of(alignment)
+}
+
+/// Bytes [`crate::Runtime::open_model`] commits for `slots` slots per MoE
+/// layer of the pack at `path`, without opening a runtime: the slots, and
+/// the staging units decode adds once every layer has run.
+pub fn footprint(model: &ModelLayout, path: &Path, slots: &[usize]) -> Result<(u64, u64), Error> {
+    let pack = Pack::open(path)?;
+    if pack.fingerprint != model.fingerprint {
+        return Err(Error::OtherModel(path.to_owned()));
+    }
+    let staging = staging_units(model);
+    let alignment = pack.alignment as usize;
+    Ok(pack
+        .layers
+        .iter()
+        .zip(slots)
+        .fold((0, 0), |(slot_bytes, staging_bytes), (layer, &n)| {
+            let len = usize::try_from(layer.expert_bytes()).expect("an expert fits in memory");
+            let unit = Region::unit_bytes(stride(len, alignment)) as u64;
+            let kept = staging.min(layer.experts.len()) as u64;
+            (slot_bytes + n as u64 * unit, staging_bytes + kept * unit)
+        }))
 }
 
 /// Memory a run needs beside its expert slots: `staging` bytes, `dense`

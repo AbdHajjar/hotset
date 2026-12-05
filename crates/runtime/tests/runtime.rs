@@ -6,8 +6,9 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use hotset_hw::{Backend, CurvePoint, Source, Tier};
+use hotset_model::ModelLayout;
 use hotset_pack::{ALIGNMENT, Pack};
-use hotset_runtime::{Config, Error, Runtime, Slots};
+use hotset_runtime::{Config, Error, Runtime, Slots, footprint};
 use hotset_sim::{Cache, Policy, Semantics};
 use hotset_synth::Moe;
 use proptest::prelude::*;
@@ -414,6 +415,17 @@ fn a_read_ahead_for_the_layer_just_served_leaves_its_slices_be() {
         assert!(bytes == expert(&file, &index, 1, id), "expert {id}");
     }
     assert_eq!(rt.stats()[1].read_ahead, 1);
+}
+
+#[test]
+fn footprint_counts_the_slots_and_staging_open_model_commits() {
+    let model = ModelLayout::open(&pack().with_file_name("m.gguf")).unwrap();
+    let slots = [2, 1, 5];
+    let (slot_bytes, staging) = footprint(&model, pack(), &slots).unwrap();
+    let rt = Runtime::open_model(&model, pack(), Policy::Lru, &slots, Backend::Threads, 1).unwrap();
+    assert_eq!(slot_bytes, rt.resident_bytes());
+    assert!(staging > 0);
+    assert_eq!(staging, rt.kept_bytes() - rt.resident_bytes());
 }
 
 #[test]
