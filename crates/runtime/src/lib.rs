@@ -284,10 +284,7 @@ impl Runtime {
         backend: Backend,
         depth: usize,
     ) -> Result<Self, Error> {
-        let pack = Pack::open(path)?;
-        if pack.fingerprint != model.fingerprint {
-            return Err(Error::OtherModel(path.to_owned()));
-        }
+        let pack = memory::open_pack(model, path)?;
         let config = Config {
             backend,
             depth,
@@ -310,13 +307,7 @@ impl Runtime {
                  rewrite it with `hotset pack --alignment {ALIGN}`"
             )));
         }
-        if slots.len() != pack.layers.len() {
-            return Err(Error::Setup(format!(
-                "{} slot counts for a pack of {} MoE layers",
-                slots.len(),
-                pack.layers.len()
-            )));
-        }
+        memory::check_slots(&pack, slots)?;
         if let Policy::Static(pins) = policy {
             if pins.len() != slots.len() {
                 return Err(Error::Setup(format!(
@@ -334,7 +325,7 @@ impl Runtime {
         let mut layers = Vec::with_capacity(slots.len());
         for (l, (layer, &n)) in pack.layers.iter().zip(slots).enumerate() {
             let len = usize::try_from(layer.expert_bytes()).expect("an expert fits in memory");
-            let stride = memory::stride(len, alignment);
+            let stride = memory::stride(layer, alignment);
             let experts = layer.experts.len();
             let kept = config.staging.min(experts);
             let mut units = Region::reserve(n + experts, stride).map_err(Error::Memory)?;

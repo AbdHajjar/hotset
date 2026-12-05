@@ -426,6 +426,8 @@ fn footprint_counts_the_slots_and_staging_open_model_commits() {
     assert_eq!(slot_bytes, rt.resident_bytes());
     assert!(staging > 0);
     assert_eq!(staging, rt.kept_bytes() - rt.resident_bytes());
+    let short = footprint(&model, pack(), &[1, 1]).unwrap_err();
+    assert!(short.to_string().contains("rewrite the pack"), "{short}");
 }
 
 #[test]

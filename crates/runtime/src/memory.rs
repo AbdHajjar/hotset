@@ -4,7 +4,7 @@ use std::path::Path;
 
 use hotset_hw::Region;
 use hotset_model::ModelLayout;
-use hotset_pack::Pack;
+use hotset_pack::{Layer, Pack};
 
 use crate::Error;
 
@@ -38,20 +38,44 @@ pub fn staging_bytes(model: &ModelLayout) -> u64 {
         .sum()
 }
 
-/// Distance between the slots of one layer: an expert of `len` bytes
-/// padded to the pack's `alignment`.
-pub(crate) fn stride(len: usize, alignment: usize) -> usize {
-    len.next_multiple_of(alignment)
+/// Distance between the slots of `layer`: an expert padded to the pack's
+/// `alignment`.
+pub(crate) fn stride(layer: &Layer, alignment: usize) -> usize {
+    usize::try_from(layer.expert_bytes())
+        .expect("an expert fits in memory")
+        .next_multiple_of(alignment)
+}
+
+/// The pack at `path`, refused when it was written for another model.
+pub(crate) fn open_pack(model: &ModelLayout, path: &Path) -> Result<Pack, Error> {
+    let pack = Pack::open(path)?;
+    if pack.fingerprint != model.fingerprint {
+        return Err(Error::OtherModel(path.to_owned()));
+    }
+    Ok(pack)
+}
+
+/// Refuses `slots` unless it holds one count per MoE layer of `pack`.
+pub(crate) fn check_slots(pack: &Pack, slots: &[usize]) -> Result<(), Error> {
+    if slots.len() == pack.layers.len() {
+        return Ok(());
+    }
+    // A pack written before trailing MTP blocks were left out keeps the
+    // model's fingerprint and one layer more than its plans.
+    Err(Error::Setup(format!(
+        "{} slot counts for a pack of {} MoE layers; rewrite the pack with `hotset pack` \
+         if it predates the plan's hotset version",
+        slots.len(),
+        pack.layers.len()
+    )))
 }
 
 /// Bytes [`crate::Runtime::open_model`] commits for `slots` slots per MoE
 /// layer of the pack at `path`, without opening a runtime: the slots, and
 /// the staging units decode adds once every layer has run.
 pub fn footprint(model: &ModelLayout, path: &Path, slots: &[usize]) -> Result<(u64, u64), Error> {
-    let pack = Pack::open(path)?;
-    if pack.fingerprint != model.fingerprint {
-        return Err(Error::OtherModel(path.to_owned()));
-    }
+    let pack = open_pack(model, path)?;
+    check_slots(&pack, slots)?;
     let staging = staging_units(model);
     let alignment = pack.alignment as usize;
     Ok(pack
@@ -59,8 +83,8 @@ pub fn footprint(model: &ModelLayout, path: &Path, slots: &[usize]) -> Result<(u
         .iter()
         .zip(slots)
         .fold((0, 0), |(slot_bytes, staging_bytes), (layer, &n)| {
-            let len = usize::try_from(layer.expert_bytes()).expect("an expert fits in memory");
-            let unit = Region::unit_bytes(stride(len, alignment)) as u64;
+            // Region::reserve rounds each unit up to whole pages.
+            let unit = Region::unit_bytes(stride(layer, alignment)) as u64;
             let kept = staging.min(layer.experts.len()) as u64;
             (slot_bytes + n as u64 * unit, staging_bytes + kept * unit)
         }))
