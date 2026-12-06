@@ -96,8 +96,8 @@ memory bandwidth even when the whole model fits in RAM. `hotset-speculate`
 gets more tokens out of each read: it is llama.cpp's speculative-simple
 example with hotset's options, so a cheap source drafts tokens and the
 model checks them in one batch. It needs llama-common from llama.cpp
-b12992; configure with `-DHOTSET_SPECULATE=ON` and build the target
-`hotset-speculate`.
+b12992 and builds by default; `-DHOTSET_SPECULATE=OFF` leaves it out.
+The command `hotset auto` prints runs it.
 
 ```text
 hotset-speculate -m MODEL -f PROMPT_FILE -n N -t THREADS -c CTX --temp 0
@@ -130,9 +130,9 @@ repeats the input and from the MTP block otherwise; on Qwen4-35B-A3B it
 was the best setting across both kinds of text. The MTP block's experts
 are not in the pack: llama.cpp reads them from the mapped model file, so
 they need memory beside the plan. With `draft-mtp` in the list, the load
-warning counts the block, and `hotset auto --mtp` plans a budget that
-leaves room for it. A plan made without that room collapsed on longer
-contexts under a memory limit.
+warning counts the block, and `hotset auto` plans a budget that leaves
+room for it when the model has one. A plan made without that room
+collapsed on longer contexts under a memory limit.
 
 The model accepts a draft token only when it is the one greedy decoding
 would pick. But `hotset-speculate` evaluates the prompt and the drafts in

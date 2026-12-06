@@ -398,7 +398,7 @@ fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
     };
     let plan_budget = |report: &str| {
         let run = report.lines().last().unwrap();
-        assert!(run.starts_with("run: hotset-generate -m "), "{report}");
+        assert!(run.starts_with("run: hotset-speculate -m "), "{report}");
         let plan = run.split(" --plan ").nth(1).unwrap();
         let plan = plan.split(" --hw ").next().unwrap();
         let plan: serde_json::Value =
@@ -412,6 +412,11 @@ fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
     assert_eq!(plan_budget(&report).to_string(), budget);
     assert!(report.contains(" -c 4096 "), "{report}");
     assert!(report.contains(" -t "), "{report}");
+    // Without MTP blocks the command drafts with n-grams only.
+    assert!(
+        report.contains(" --spec-type ngram-mod --pack ") && !report.contains("draft-mtp"),
+        "{report}"
+    );
     let pack = out.join("model.hspack");
     ok(&hotset(&[
         "verify-pack".as_ref(),
@@ -464,7 +469,7 @@ fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
             .lines()
             .last()
             .unwrap()
-            .ends_with("-p \"Your prompt\""),
+            .ends_with("--temp 0 --spec-type ngram-mod"),
         "{report}"
     );
     // Memory short of the model leaves the experts what dense weights,
@@ -538,22 +543,6 @@ fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
     ]);
     let err = String::from_utf8_lossy(&zero.stderr);
     assert!(!zero.status.success() && err.contains("--context"), "{err}");
-    // Without MTP blocks, --mtp would print a command that cannot draft.
-    let no_mtp = hotset(&[
-        "auto".as_ref(),
-        "--model".as_ref(),
-        model.as_os_str(),
-        "--trace".as_ref(),
-        trace.as_os_str(),
-        "--dir".as_ref(),
-        out.as_os_str(),
-        "--mtp".as_ref(),
-    ]);
-    let err = String::from_utf8_lossy(&no_mtp.stderr);
-    assert!(
-        !no_mtp.status.success() && err.contains("has no MTP blocks; drop --mtp"),
-        "{err}"
-    );
     fs::remove_dir_all(dir).unwrap();
 }
 

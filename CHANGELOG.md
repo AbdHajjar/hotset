@@ -17,12 +17,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   llama.cpp glue calls it before `hotset_open`. Its `mtp` argument also
   counts the model's MTP blocks, which `hotset-speculate` sets when it
   drafts with them.
-- `hotset auto --mtp` leaves room for the model's MTP blocks, whose
-  experts are not in the pack, and prints a `hotset-speculate` command
-  that drafts with them. The model layout reports their size as
-  `mtp_bytes`.
+- `hotset auto` prints a `hotset-speculate` command that drafts from
+  n-grams of the context, and for a model with MTP blocks also with them;
+  it then leaves room for those blocks, whose experts are not in the
+  pack. The model layout reports their size as `mtp_bytes`.
 - `hotset-speculate`, llama.cpp's speculative-simple example with hotset
-  placement, built with `-DHOTSET_SPECULATE=ON` against llama.cpp b12992.
+  placement, built by default against llama.cpp b12992
+  (`-DHOTSET_SPECULATE=OFF` for older checkouts).
   It drafts tokens from n-grams of the context (`--spec-type ngram-mod`)
   or the model's own MTP block (`--spec-type draft-mtp`) and checks them
   in one batch, so one read of the weights yields several tokens. With

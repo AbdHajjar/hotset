@@ -44,8 +44,8 @@ enum Command {
         dir: PathBuf,
         /// Expert budget, e.g. `4G`. By default none if the model fits in
         /// `--memory` beside the KV cache of `--context` tokens with 1 GiB to
-        /// spare (stock llama.cpp runs it as fast), else `--memory` less the
-        /// dense weights, staging, that KV cache and 1 GiB.
+        /// spare (it runs as fast without a plan), else `--memory` less the
+        /// dense weights with any MTP blocks, staging, that KV cache and 1 GiB.
         #[arg(long, value_parser = sim::parse_bytes)]
         budget: Option<u64>,
         /// Memory the model will run in, e.g. a container limit of `6G`;
@@ -58,10 +58,6 @@ enum Command {
         #[arg(long, default_value_t = hotset_runtime::DEFAULT_CONTEXT,
               value_parser = clap::value_parser!(u64).range(1..))]
         context: u64,
-        /// Keep the model's MTP blocks resident too and print a
-        /// hotset-speculate command that drafts with them.
-        #[arg(long)]
-        mtp: bool,
     },
     /// Show the expert layout, sizes and size classes of a GGUF model.
     Inspect {
@@ -398,7 +394,6 @@ fn main() -> ExitCode {
             budget,
             memory,
             context,
-            mtp,
         } => auto::run(&auto::Args {
             model: &model,
             trace: &trace,
@@ -407,7 +402,6 @@ fn main() -> ExitCode {
             budget,
             memory,
             context,
-            mtp,
         }),
         Command::Inspect {
             model,

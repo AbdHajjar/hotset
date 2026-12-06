@@ -2,7 +2,8 @@
 
 This walk-through runs a MoE model that does not fit in RAM with llama.cpp,
 keeping the experts your workload uses within a fixed memory budget. It
-needs `hotset` built with the `capture` feature and `hotset-generate`; see
+needs `hotset` built with the `capture` feature, `hotset-generate` and
+`hotset-speculate`; see
 [Installation](installation.md).
 
 Steps 2 to 4 also run as one command once you have a trace:
@@ -13,16 +14,19 @@ hotset auto --model model.gguf --trace own.hst --dir /mnt/nvme/hotset
 
 `auto` probes the drive holding `--dir`, splits the trace, plans a budget
 that fits the memory available now, evolves the plan, writes the pack and
-prints the `hotset-generate` command that runs it. The budget leaves room
-for the dense weights, staging, 1 GiB for the engine and the KV cache,
-which the model's metadata sizes for a 4096-token context; `--context`
-sets another, and the printed command passes it as `-c`. For a model
-with a multi-token prediction block, such as Qwen4-35B-A3B, `--mtp` also
-leaves room for that block and prints a `hotset-speculate` command that
-drafts with it (see [Speculative decoding](guide/running.md#speculative-decoding)). If the whole
-model fits in memory beside the KV cache and 1 GiB, it plans nothing and prints the stock
-command instead: a model that fits runs as fast without hotset. Pass
-`--memory 6G` to plan for a container limit or another machine, or
+prints the `hotset-speculate` command that runs it. The command drafts
+tokens from n-grams of the context, and for a model with a multi-token
+prediction block, such as Qwen4-35B-A3B, also with that block, which the
+budget then leaves room for (see [Speculative decoding](guide/running.md#speculative-decoding)).
+Its text can part from `hotset-generate`'s after some tokens because the
+two evaluate in other batch shapes; `hotset-generate` with the same
+`--pack`, `--plan` and `--hw` gives the plain greedy output. The budget
+leaves room for the dense weights, staging, 1 GiB for the engine and the
+KV cache, which the model's metadata sizes for a 4096-token context;
+`--context` sets another, and the printed command passes it as `-c`. If
+the whole model fits in memory beside the KV cache and 1 GiB, it plans
+nothing and prints the command without hotset's options: a model that
+fits needs no placement, only the drafts. Pass `--memory 6G` to plan for a container limit or another machine, or
 `--budget` to choose the budget yourself. It writes `hw.toml`,
 `train.hst`, `holdout.hst`, `plans/gen0.json`, `plans/gen1.json` (when
 evolving improves the plan) and the pack into `--dir`, and a later run

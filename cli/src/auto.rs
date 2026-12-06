@@ -17,7 +17,6 @@ pub struct Args<'a> {
     pub budget: Option<u64>,
     pub memory: Option<u64>,
     pub context: u64,
-    pub mtp: bool,
 }
 
 /// Probes, plans and packs for `model` in `dir`, reusing a profile and a
@@ -31,10 +30,12 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
     recorded
         .check_model(&layout)
         .map_err(|e| anyhow!("{}: {e}", args.trace.display()))?;
-    if args.mtp && layout.mtp_blocks.is_empty() {
-        bail!("{} has no MTP blocks; drop --mtp", args.model.display());
+    // The printed command drafts with the MTP blocks, so they stay resident.
+    let mtp = !layout.mtp_blocks.is_empty();
+    if mtp {
+        println!("model has MTP blocks; keeping them resident to draft with");
     }
-    let dense = layout.resident_bytes(args.mtp);
+    let dense = layout.resident_bytes(mtp);
     let budget = match args.budget {
         Some(b) => b,
         None => {
@@ -58,7 +59,7 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
                     bytes(model),
                     bytes(usable)
                 );
-                println!("run: {}", command(args));
+                println!("run: {}", command(args, mtp));
                 return Ok(());
             }
             budget(
@@ -125,7 +126,7 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
     }
     println!(
         "run: {} --pack {} --plan {} --hw {}",
-        command(args),
+        command(args, mtp),
         pack.display(),
         plan.display(),
         hw.display()
@@ -133,17 +134,21 @@ pub fn run(args: &Args<'_>) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// The command that runs `args.model` without hotset's options.
-fn command(args: &Args<'_>) -> String {
+/// The command that runs `args.model` without hotset's options. It drafts
+/// with n-grams of the context, and with the MTP blocks when `mtp`: decode
+/// is bound by memory bandwidth, and verifying a draft reads the weights
+/// once for several tokens.
+fn command(args: &Args<'_>, mtp: bool) -> String {
     let (model, context, threads) = (args.model.display(), args.context, crate::ggml_threads());
-    if args.mtp {
-        format!(
-            "hotset-speculate -m {model} -c {context} -t {threads} -p \"Your prompt\" \
-             --temp 0 --spec-type ngram-mod,draft-mtp --spec-draft-n-max 1"
-        )
+    let drafts = if mtp {
+        "ngram-mod,draft-mtp --spec-draft-n-max 1"
     } else {
-        format!("hotset-generate -m {model} -c {context} -t {threads} -p \"Your prompt\"")
-    }
+        "ngram-mod"
+    };
+    format!(
+        "hotset-speculate -m {model} -c {context} -t {threads} -p \"Your prompt\" \
+         --temp 0 --spec-type {drafts}"
+    )
 }
 
 /// The largest expert budget that leaves `dense` bytes of resident weights,
@@ -187,7 +192,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn mtp_command_drafts_with_mtp_and_ngrams_in_one_line() {
+    fn command_drafts_with_ngrams_and_with_mtp_blocks_when_present() {
         let path = Path::new("m.gguf");
         let args = Args {
             model: path,
@@ -197,16 +202,17 @@ mod tests {
             budget: None,
             memory: None,
             context: 4096,
-            mtp: true,
         };
-        let line = command(&args);
+        let line = command(&args, true);
         assert!(
             line.starts_with("hotset-speculate -m m.gguf -c 4096 "),
             "{line}"
         );
         assert!(
-            line.contains("--temp 0 --spec-type ngram-mod,draft-mtp --spec-draft-n-max 1"),
+            line.ends_with("--temp 0 --spec-type ngram-mod,draft-mtp --spec-draft-n-max 1"),
             "{line}"
         );
+        let plain = command(&args, false);
+        assert!(plain.ends_with("--temp 0 --spec-type ngram-mod"), "{plain}");
     }
 }

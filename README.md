@@ -61,7 +61,7 @@ pip install hotset                       # simulator and planner from Python
 ```
 
 Recording traces needs the `capture` feature, which builds llama.cpp from
-source; running a plan needs `hotset-generate`, built from
+source; running a plan needs `hotset-generate` or `hotset-speculate`, built from
 [`integrations/llama.cpp`](https://github.com/AbdHajjar/hotset/tree/main/integrations/llama.cpp).
 See [Installation](https://abdhajjar.github.io/hotset/installation.html).
 
@@ -92,9 +92,11 @@ Each planning step prints the predicted hit rate and decode speed on the
 held-out prompts, next to a baseline that spends the same budget on whole
 blocks. Steps 2 to 4 also run as one command, `hotset auto --model
 model.gguf --trace own.hst --dir /mnt/nvme/hotset`, which sizes the budget
-from the memory available and prints the `hotset-generate` command. The
-[quick start](https://abdhajjar.github.io/hotset/quickstart.html)
-explains each step and how to choose a budget.
+from the memory available and prints a `hotset-speculate` command that
+drafts tokens from n-grams of the context (and from the model's MTP block
+when it has one). The [quick
+start](https://abdhajjar.github.io/hotset/quickstart.html) explains each
+step and how to choose a budget.
 
 ## How it works
 
