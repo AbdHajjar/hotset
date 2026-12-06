@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-06
+
 ### Added
 
 - `hotset merge` joins traces of one model, such as one hotset-generate
@@ -359,7 +361,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Release workflow: on a `v*` tag it publishes the crates to crates.io and
   wheels for Linux, macOS and Windows plus an sdist to PyPI.
 
-[Unreleased]: https://github.com/AbdHajjar/hotset/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/AbdHajjar/hotset/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/AbdHajjar/hotset/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/AbdHajjar/hotset/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/AbdHajjar/hotset/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/AbdHajjar/hotset/compare/v0.1.1...v0.2.0
