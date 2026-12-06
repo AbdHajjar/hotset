@@ -27,17 +27,23 @@ fn ok(out: &Output) -> String {
 
 /// A model with two MoE blocks and a JSONL trace of four sequences on it.
 fn fixture(test: &str) -> (PathBuf, PathBuf, Trace) {
+    fixture_mtp(test, 0)
+}
+
+/// [`fixture`] with `mtp` trailing multi-token prediction blocks.
+fn fixture_mtp(test: &str, mtp: u32) -> (PathBuf, PathBuf, Trace) {
     let dir = std::env::temp_dir().join(format!("hotset-cli-{}-{test}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let model_path = dir.join("model.gguf");
     let gguf = Moe {
-        blocks: 3,
+        blocks: 3 + mtp,
         dense_leading: 1,
         ..Moe::default()
     }
     .gguf()
-    .kv("qwen3moe.attention.head_count", 4u32);
+    .kv("qwen3moe.attention.head_count", 4u32)
+    .kv("qwen3moe.nextn_predict_layers", mtp);
     gguf.write(&model_path).unwrap();
     let model = ModelLayout::open(&model_path).unwrap();
 
@@ -543,6 +549,73 @@ fn auto_plans_and_packs_into_one_directory_and_reuses_the_profile() {
     ]);
     let err = String::from_utf8_lossy(&zero.stderr);
     assert!(!zero.status.success() && err.contains("--context"), "{err}");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn auto_keeps_mtp_blocks_resident_and_drafts_with_them() {
+    let (dir, model, _) = fixture_mtp("auto-mtp", 1);
+    ok(&import_jsonl(&dir, &model));
+    let out = dir.join("out");
+    fs::create_dir_all(&out).unwrap();
+    fs::write(
+        out.join("hw.toml"),
+        "[[tier]]
+name = \"ram\"
+capacity_bytes = 10000000
+read_gbps = 10.0
+source = \"user\"
+
+         [[tier]]
+name = \"ssd\"
+capacity_bytes = 10000000
+read_gbps = 1.0
+latency_us = 50.0
+source = \"user\"
+
+         [system]
+unified_memory = false
+cpu_isa = []
+cores = 1
+",
+    )
+    .unwrap();
+    let layout = ModelLayout::open(&model).unwrap();
+    assert_eq!(layout.mtp_blocks, [3]);
+    assert!(layout.mtp_bytes > 0);
+    // Memory that leaves half the experts once the MTP block is resident.
+    let staging = hotset_runtime::staging_bytes(&layout);
+    let kv = layout.kv_bytes(4096);
+    let spare = (layout.expert_bytes() - staging) / 2;
+    let memory = ((1 << 30) + layout.resident_bytes(true) + staging + kv + spare).to_string();
+    let trace = dir.join("trace.hst");
+    let report = ok(&hotset(&[
+        "auto".as_ref(),
+        "--model".as_ref(),
+        model.as_os_str(),
+        "--trace".as_ref(),
+        trace.as_os_str(),
+        "--every".as_ref(),
+        "2".as_ref(),
+        "--dir".as_ref(),
+        out.as_os_str(),
+        "--memory".as_ref(),
+        memory.as_ref(),
+    ]));
+    assert!(report.contains("keeping them resident"), "{report}");
+    let run = report.lines().last().unwrap();
+    assert!(
+        run.contains(" --spec-type ngram-mod,draft-mtp --spec-draft-n-max 1 --pack "),
+        "{report}"
+    );
+    let plan = run.split(" --plan ").nth(1).unwrap();
+    let plan = plan.split(" --hw ").next().unwrap();
+    let plan: serde_json::Value = serde_json::from_str(&fs::read_to_string(plan).unwrap()).unwrap();
+    assert_eq!(
+        plan["budget"].as_u64().unwrap(),
+        hotset_runtime::slot_budget(&layout, spare),
+        "{report}"
+    );
     fs::remove_dir_all(dir).unwrap();
 }
 
