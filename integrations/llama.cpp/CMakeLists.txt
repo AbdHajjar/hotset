@@ -8,8 +8,9 @@ if(NOT LLAMA_CPP_DIR OR NOT HOTSET_CAPI)
 endif()
 
 # hotset-speculate needs llama-common's speculative API (llama.cpp b12992 or
-# a compatible later version); hotset-generate needs only llama.h.
-option(HOTSET_SPECULATE "build hotset-speculate (needs llama-common from llama.cpp b12992)" OFF)
+# a compatible later version); hotset-generate needs only llama.h, so older
+# checkouts build it with HOTSET_SPECULATE=OFF.
+option(HOTSET_SPECULATE "build hotset-speculate (needs llama-common from llama.cpp b12992)" ON)
 
 set(CMAKE_CXX_STANDARD 17)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)

@@ -123,7 +123,8 @@ cmake --build build --config Release --target hotset-generate
 
 On Windows pass `hotset_capi.dll.lib` and put `hotset_capi.dll` next to
 `hotset-generate.exe`; on macOS pass `libhotset_capi.dylib`. For `--gpu`,
-add `-DGGML_CUDA=ON`.
+add `-DGGML_CUDA=ON`. `hotset-speculate` needs llama.cpp b12992; against
+older checkouts pass `-DHOTSET_SPECULATE=OFF`.
 
 ## Rust engines
 

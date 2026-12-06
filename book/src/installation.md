@@ -47,8 +47,9 @@ matching wheel, pip builds from source and needs a Rust toolchain. See
 ## llama.cpp integration
 
 `hotset-generate` runs a model through llama.cpp with experts served by
-hotset. It builds with CMake against a llama.cpp checkout (tested at
-commit `d8123504`) and the hotset C library:
+hotset, and `hotset-speculate` does the same with speculative decoding.
+They build with CMake against a llama.cpp checkout (tested at b12992,
+commit `a274a39`) and the hotset C library:
 
 ```sh
 git clone https://github.com/AbdHajjar/hotset
@@ -56,7 +57,7 @@ cd hotset
 cargo build --release -p hotset-capi
 cmake -S integrations/llama.cpp -B build -DLLAMA_CPP_DIR=/path/to/llama.cpp \
   -DHOTSET_CAPI=$PWD/target/release/libhotset_capi.so
-cmake --build build --config Release --target hotset-generate
+cmake --build build --config Release --target hotset-generate hotset-speculate
 ```
 
 - **Windows:** pass `target/release/hotset_capi.dll.lib` and put
@@ -64,9 +65,12 @@ cmake --build build --config Release --target hotset-generate
 - **macOS:** pass `target/release/libhotset_capi.dylib`.
 - **CUDA:** add `-DGGML_CUDA=ON`; with Visual Studio also pass
   `-T cuda=<toolkit path>` and `-DCUDAToolkit_ROOT=<toolkit path>`.
-- **Speculative decoding:** against llama.cpp b12992, add
-  `-DHOTSET_SPECULATE=ON` and build the target `hotset-speculate` (see
-  [Running](guide/running.md#speculative-decoding)).
+- **Older llama.cpp:** `hotset-speculate` needs llama-common's
+  speculative API from b12992. Against an older checkout (such as
+  `d8123504`), pass `-DHOTSET_SPECULATE=OFF` and build only
+  `hotset-generate`. A build directory configured by hotset 0.3 or
+  earlier keeps the old default (OFF); pass `-DHOTSET_SPECULATE=ON` or
+  use a fresh one.
 
 ## From source
 
