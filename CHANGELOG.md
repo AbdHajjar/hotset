@@ -23,7 +23,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   pack. The model layout reports their size as `mtp_bytes`.
 - `hotset-speculate`, llama.cpp's speculative-simple example with hotset
   placement, built by default against llama.cpp b12992
-  (`-DHOTSET_SPECULATE=OFF` for older checkouts).
+  (`-DHOTSET_SPECULATE=OFF` for older checkouts, which configure names).
   It drafts tokens from n-grams of the context (`--spec-type ngram-mod`)
   or the model's own MTP block (`--spec-type draft-mtp`) and checks them
   in one batch, so one read of the weights yields several tokens. With

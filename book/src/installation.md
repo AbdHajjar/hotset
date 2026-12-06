@@ -66,9 +66,9 @@ cmake --build build --config Release --target hotset-generate hotset-speculate
 - **CUDA:** add `-DGGML_CUDA=ON`; with Visual Studio also pass
   `-T cuda=<toolkit path>` and `-DCUDAToolkit_ROOT=<toolkit path>`.
 - **Older llama.cpp:** `hotset-speculate` needs llama-common's
-  speculative API from b12992. Against an older checkout (such as
-  `d8123504`), pass `-DHOTSET_SPECULATE=OFF` and build only
-  `hotset-generate`. A build directory configured by hotset 0.3 or
+  speculative API from b12992; configure stops against an older
+  checkout (such as `d8123504`) and asks for `-DHOTSET_SPECULATE=OFF`,
+  which builds only `hotset-generate`. A build directory configured by hotset 0.3 or
   earlier keeps the old default (OFF); pass `-DHOTSET_SPECULATE=ON` or
   use a fresh one.
 

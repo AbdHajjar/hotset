@@ -11,6 +11,14 @@ endif()
 # a compatible later version); hotset-generate needs only llama.h, so older
 # checkouts build it with HOTSET_SPECULATE=OFF.
 option(HOTSET_SPECULATE "build hotset-speculate (needs llama-common from llama.cpp b12992)" ON)
+if(HOTSET_SPECULATE)
+    # An older checkout would otherwise fail deep inside speculate.cpp.
+    file(STRINGS ${LLAMA_CPP_DIR}/common/common.h mtp REGEX COMMON_SPECULATIVE_TYPE_DRAFT_MTP)
+    if(NOT mtp)
+        message(FATAL_ERROR "${LLAMA_CPP_DIR} predates the speculative API of llama.cpp b12992 that hotset-speculate needs; "
+                            "check out b12992 or later, or pass -DHOTSET_SPECULATE=OFF to build hotset-generate alone")
+    endif()
+endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
