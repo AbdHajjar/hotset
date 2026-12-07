@@ -303,6 +303,11 @@ int main(int argc, char ** argv) {
                 /* .result     = */ &draft, // output
             };
             common_speculative_draft(spec);
+            // common_speculative_draft reads n_max 0 as no limit, so an exhausted
+            // budget would pass a full draft past -n and the context.
+            if (n_draft_max == 0) {
+                draft.clear();
+            }
 
             // save a checkpoint of the target context before evaluating the draft
             // this allows us to restore the state if partial draft acceptance occurs
@@ -446,6 +451,11 @@ int main(int argc, char ** argv) {
         }
 
         if ((params.n_predict >= 0 && n_predict > params.n_predict) || has_eos) {
+            break;
+        }
+        // the next step decodes id_last at n_past
+        if (n_past >= (int) llama_n_ctx(ctx_tgt)) {
+            LOG_WRN("%s: the context is full (%d tokens); raise -c for a longer output\n", __func__, n_past);
             break;
         }
     }

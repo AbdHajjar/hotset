@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `hotset-speculate` drafted a full n-gram draft once the `-n` or context
+  budget was spent, which ran past `-n` and aborted with a full context.
+  It now drafts nothing then and stops with a warning when the context is
+  full.
+
 ### Security
 
 - The lock files pin serde_json 1.0.157, which fixes RUSTSEC-2026-0649
