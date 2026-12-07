@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- The lock files pin serde_json 1.0.157, which fixes RUSTSEC-2026-0649
+  and RUSTSEC-2026-0650; the CLI and the Python wheels parse plans and
+  traces with it.
+
 ## [0.4.0] - 2026-12-06
 
 ### Added
