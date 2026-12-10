@@ -7,7 +7,9 @@ use std::path::Path;
 use hotset_hw::{Backend, Profile};
 use hotset_model::ModelLayout;
 use hotset_plan::{Placement, Plan};
-use hotset_runtime::{Config, ENGINE_HEADROOM, Runtime, fastest_backend, footprint, reserve};
+use hotset_runtime::{
+    Config, ENGINE_HEADROOM, Runtime, fastest_backend, footprint, reserve, slot_budget,
+};
 use hotset_sim::Semantics;
 
 use crate::recorder::Recorder;
@@ -373,6 +375,7 @@ fn warnings(
                     .map(|per| per.saturating_mul(context)),
                 context,
                 usable,
+                |spare| slot_budget(layout, spare),
             )
         }),
     ]
@@ -418,7 +421,8 @@ const BYPASS_WARNING: &str = "the plan was scored under bypass semantics, for an
 /// A warning when `slots` and `staging` bytes, `dense` bytes, a `kv` byte KV
 /// cache for `context` tokens (`None` when its size is unknown) and the
 /// engine's headroom do not fit in `usable` memory: the OS then evicts
-/// mapped weights and reads them back on every token.
+/// mapped weights and reads them back on every token. `budget` turns the
+/// bytes left for slots into the plan budget that fills them.
 fn memory_warning(
     slots: u64,
     staging: u64,
@@ -426,6 +430,7 @@ fn memory_warning(
     kv: Option<u64>,
     context: u64,
     usable: u64,
+    budget: impl Fn(u64) -> u64,
 ) -> Option<String> {
     let rest = reserve(staging, dense, kv.unwrap_or(0));
     let need = slots.saturating_add(rest);
@@ -444,7 +449,7 @@ fn memory_warning(
             gib(ENGINE_HEADROOM),
             gib(need),
             gib(usable),
-            gib(usable.saturating_sub(rest)),
+            gib(budget(usable.saturating_sub(rest))),
         )
     })
 }
@@ -461,19 +466,37 @@ mod tests {
     #[test]
     fn memory_is_short_when_slots_staging_dense_weights_kv_cache_and_headroom_exceed_it() {
         const G: u64 = 1 << 30;
+        let unpadded = |spare| spare / 2;
         assert_eq!(
-            memory_warning(2 * G, G, G, Some(G), 8192, 5 * G + ENGINE_HEADROOM),
+            memory_warning(
+                2 * G,
+                G,
+                G,
+                Some(G),
+                8192,
+                5 * G + ENGINE_HEADROOM,
+                unpadded
+            ),
             None
         );
-        let warning =
-            memory_warning(2 * G, G, G, Some(G), 8192, 5 * G + ENGINE_HEADROOM - 1).unwrap();
+        // Of the 2 GiB left for slots, half is padding.
+        let warning = memory_warning(
+            2 * G,
+            G,
+            G,
+            Some(G),
+            8192,
+            5 * G + ENGINE_HEADROOM - 1,
+            unpadded,
+        )
+        .unwrap();
         assert!(
             warning.contains("1.00 GiB of staging")
                 && warning.contains("1.00 GiB of KV cache for 8192 tokens")
-                && warning.contains("at most 2.00 GiB"),
+                && warning.contains("at most 1.00 GiB"),
             "{warning}"
         );
-        let none_fits = memory_warning(2 * G, G, G, None, 4096, G).unwrap();
+        let none_fits = memory_warning(2 * G, G, G, None, 4096, G, unpadded).unwrap();
         assert!(
             none_fits.contains("a KV cache of unknown size")
                 && none_fits.contains("at most 0.00 GiB"),

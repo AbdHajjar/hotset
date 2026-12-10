@@ -21,6 +21,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `hotset auto` reused a pack written before 0.4.0 for a model with MTP
   blocks, which packed them as a MoE layer, and printed a command that
   then failed; it now writes a new pack.
+- The budget the C API's memory warning suggests no longer counts slot
+  padding, so a plan made with it fits when experts are not page-sized.
 
 ### Security
 
