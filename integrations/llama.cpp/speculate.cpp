@@ -78,8 +78,9 @@ int main(int argc, char ** argv) {
         return 1;
     }
 
-    if (params.n_predict < -1) {
-        LOG_ERR("%s: --n-predict must be >= -1\n", __func__);
+    // 0 would still decode one token
+    if (params.n_predict < -1 || params.n_predict == 0) {
+        LOG_ERR("%s: --n-predict must be -1 or >= 1\n", __func__);
         return 1;
     }
 
