@@ -18,6 +18,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The KV cache estimate of hybrid models with MTP blocks, such as
   Qwen4-35B-A3B, now counts the MTP blocks, which keep a full KV cache
   in the draft context.
+- `hotset auto` reused a pack written before 0.4.0 for a model with MTP
+  blocks, which packed them as a MoE layer, and printed a command that
+  then failed; it now writes a new pack.
 
 ### Security
 
