@@ -95,6 +95,18 @@ fn kv_cache_bytes_follow_the_attention_metadata() {
     // recurrent with a fixed state. Of two blocks, block 1 attends.
     let hybrid = gqa.clone().kv("qwen3moe.full_attention_interval", 2u32);
     assert_eq!(kv(hybrid), Some(2 * 2 * (16 + 16)));
+    // An MTP block attends in full in the draft context: of two model
+    // blocks block 1 attends, and the MTP block 2 too.
+    let hybrid_mtp = Moe {
+        blocks: 3,
+        ..Moe::default()
+    }
+    .gguf()
+    .kv("qwen3moe.attention.head_count", 4u32)
+    .kv("qwen3moe.attention.head_count_kv", 2u32)
+    .kv("qwen3moe.full_attention_interval", 2u32)
+    .kv("qwen3moe.nextn_predict_layers", 1u32);
+    assert_eq!(kv(hybrid_mtp), Some(2 * 2 * 2 * (16 + 16)));
     let no_interval = gqa.clone().kv("qwen3moe.full_attention_interval", 0u32);
     assert_eq!(kv(no_interval), None);
     let sized = gqa

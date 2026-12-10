@@ -261,7 +261,7 @@ impl ModelLayout {
             .filter(|b| moe_layers.binary_search_by_key(b, |l| l.block).is_err())
             .collect();
 
-        let kv_bytes_per_token = kv_bytes_per_token(files, &arch, n_blocks);
+        let kv_bytes_per_token = kv_bytes_per_token(files, &arch, first_mtp, n_mtp);
         Ok(Self {
             arch,
             n_blocks,
@@ -328,9 +328,9 @@ impl ModelLayout {
 }
 
 /// Bytes per token of an f16 KV cache over the attending blocks of
-/// `n_blocks` from the attention metadata of `files`, counting
-/// sliding-window blocks at full context.
-fn kv_bytes_per_token(files: &[Gguf], arch: &str, n_blocks: u32) -> Option<u64> {
+/// `first_mtp` model blocks and `n_mtp` MTP blocks from the attention
+/// metadata of `files`, counting sliding-window blocks at full context.
+fn kv_bytes_per_token(files: &[Gguf], arch: &str, first_mtp: u32, n_mtp: u32) -> Option<u64> {
     let get = |k: &str| files[0].get(&format!("{arch}.{k}"));
     // A key that is present but no scalar, such as per-layer head counts,
     // leaves the size unknown rather than defaulted.
@@ -354,12 +354,13 @@ fn kv_bytes_per_token(files: &[Gguf], arch: &str, n_blocks: u32) -> Option<u64> 
     };
     // Hybrid models (llama.cpp's `full_attention_interval`) attend in every
     // n-th block only; the recurrent rest keep a fixed state per sequence,
-    // left to the engine headroom.
+    // left to the engine headroom. MTP blocks attend in full, in the draft
+    // context of an engine drafting with them.
     let attending = match key("full_attention_interval").ok()? {
         Some(0) => return None,
-        Some(n) => u64::from(n_blocks) / n,
-        None => u64::from(n_blocks),
-    };
+        Some(n) => u64::from(first_mtp) / n,
+        None => u64::from(first_mtp),
+    } + u64::from(n_mtp);
     kv_heads
         .checked_mul(k.checked_add(v)?)?
         .checked_mul(2 * attending)
