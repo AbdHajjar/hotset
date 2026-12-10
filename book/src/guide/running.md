@@ -69,7 +69,8 @@ sizes the KV cache for the context `-c` sets.
 
 `--trace run.hst` records the routing of the run. Plan from such a trace
 (`--train run.hst`) to adapt the plan to the prompts you actually run.
-hotset has no command to merge it with the captured trace.
+`hotset merge capture.hst run.hst --out all.hst` joins it with the
+captured trace.
 
 ### Read-ahead
 
@@ -100,8 +101,8 @@ b12992 and builds by default; `-DHOTSET_SPECULATE=OFF` leaves it out.
 The command `hotset auto` prints runs it.
 
 ```text
-hotset-speculate -m MODEL -f PROMPT_FILE -n N -t THREADS -c CTX --temp 0
-                 --spec-type ngram-mod|draft-mtp [--spec-draft-n-max N]
+hotset-speculate -m MODEL (-p PROMPT | -f PROMPT_FILE) -n N -t THREADS -c CTX --temp 0
+                 --spec-type ngram-mod[,draft-mtp] [--spec-draft-n-max N]
                  [--pack PACK --plan PLAN [--hw PROFILE]] [--tokens-out FILE]
 ```
 

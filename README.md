@@ -26,7 +26,8 @@ computes.
 
 Decode speed under a container memory limit on a 16-core desktop with a
 consumer NVMe SSD, in a Linux container under Docker (cgroup v2, page cache
-counted against the limit), llama.cpp `d8123504`,
+counted against the limit), llama.cpp `d8123504`, hotset 2a070d2
+(gpt-oss-20b) and 49088dc (Qwen3-30B-A3B),
 `hotset-generate -t 16 -n 128`, 128 greedy tokens, the page cache dropped
 before each run. Ranges are over repeated runs. Every run produced the same
 tokens as stock llama.cpp without a limit.
@@ -152,9 +153,9 @@ details.
 
 ## Status
 
-Version 0.3: every component works end to end and is measured on five
-models, gpt-oss-20b, Qwen3-30B-A3B, DeepSeek-V2-Lite, OLMoE-1B-7B and
-Mixtral 8x7B, on one machine. Formats and APIs may
+Version 0.4: every component works end to end and is measured on six
+models, gpt-oss-20b, Qwen3-30B-A3B, Qwen4-35B-A3B, DeepSeek-V2-Lite,
+OLMoE-1B-7B and Mixtral 8x7B, on one machine. Formats and APIs may
 still change before 1.0. The llama.cpp integration is experimental; its GPU
 path is CUDA only and was slower than the CPU path on the GPU measured.
 See [Limitations](https://abdhajjar.github.io/hotset/faq.html).

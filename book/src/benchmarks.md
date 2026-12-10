@@ -278,14 +278,15 @@ memory: the target model spent 405 ms per checked token against 31 ms
 with n-gram drafts, and the same run without a limit decoded 5.24 tok/s.
 The MTP block's experts, 528 MiB of its 576 MiB, are not in the pack and
 come from the mapped model file, outside that plan's budget. hotset
-cd7d74b counts the block: `hotset auto --memory 8G --mtp` planned
+cd7d74b counts the block: `hotset auto --memory 8G --mtp` (since 0.4.0
+`hotset auto --memory 8G` without the flag) planned
 3.40 GiB of experts instead of 3.95 GiB, and the same runs, two each,
 gave:
 
 | tool, drafts | plan | code, tok/s | train, tok/s |
 |---|---|---|---|
-| hotset-speculate, `draft-mtp` | 8 GB auto `--mtp` | 5.01, 4.60 | 5.51, 5.39 |
-| hotset-speculate, `ngram-mod,draft-mtp` | 8 GB auto `--mtp` | 11.91, 11.50 | 5.46, 5.47 |
+| hotset-speculate, `draft-mtp` | 8 GB auto, MTP counted | 5.01, 4.60 | 5.51, 5.39 |
+| hotset-speculate, `ngram-mod,draft-mtp` | 8 GB auto, MTP counted | 11.91, 11.50 | 5.46, 5.47 |
 
 All `hotset-speculate` runs on the code prompt produced the same tokens,
 but they part from `hotset-generate`'s at the first token after the empty

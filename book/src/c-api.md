@@ -113,7 +113,7 @@ tensor override for `\.ffn_(up|down|gate|gate_up)_exps\.weight` and call
 `hotset_llama_offload(g, model, buft)` before creating the context.
 `generate.cpp` in the same directory is a complete program.
 
-Build it against a llama.cpp checkout (tested at `d8123504`):
+Build it against a llama.cpp checkout (tested at b12992, `a274a39`):
 
 ```sh
 cmake -S integrations/llama.cpp -B build -DLLAMA_CPP_DIR=/path/to/llama.cpp \
@@ -124,7 +124,7 @@ cmake --build build --config Release --target hotset-generate
 On Windows pass `hotset_capi.dll.lib` and put `hotset_capi.dll` next to
 `hotset-generate.exe`; on macOS pass `libhotset_capi.dylib`. For `--gpu`,
 add `-DGGML_CUDA=ON`. `hotset-speculate` needs llama.cpp b12992; against
-older checkouts pass `-DHOTSET_SPECULATE=OFF`.
+older checkouts, such as `d8123504`, pass `-DHOTSET_SPECULATE=OFF`.
 
 ## Rust engines
 

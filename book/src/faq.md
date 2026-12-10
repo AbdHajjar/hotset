@@ -15,8 +15,8 @@ When the whole model fits in RAM and the page cache may keep it there.
 Stock llama.cpp then serves every expert from memory, and hotset, which
 reads every miss from disk, is slower (about 3.5 to 5 tok/s against 6 to
 9 tok/s in the benchmarks). What hotset buys in that case is memory: about
-half the peak working set. `hotset auto` checks this and prints the stock
-command when the model fits.
+half the peak working set. `hotset auto` checks this and prints a
+`hotset-speculate` command without a plan when the model fits.
 
 What does help in that case is speculative decoding with
 `hotset-speculate`. When the answer repeats the prompt (code edits,
@@ -54,9 +54,9 @@ after some tokens, with or without hotset.
 
 GGUF models whose MoE blocks store experts as stacked tensors
 (`ffn_{gate,up,down}_exps` or `ffn_gate_up_exps`). Measured end to end:
-gpt-oss-20b, Qwen3-30B-A3B, OLMoE-1B-7B, DeepSeek-V2-Lite and Mixtral
-8x7B. Mixtral routes almost uniformly over its 8 experts per block, so a
-plan hits only somewhat more often than the share of experts it keeps;
+gpt-oss-20b, Qwen3-30B-A3B, Qwen4-35B-A3B, OLMoE-1B-7B, DeepSeek-V2-Lite
+and Mixtral 8x7B. Mixtral routes almost uniformly over its 8 experts per
+block, so a plan hits only somewhat more often than the share of experts it keeps;
 under 12 and 16 GB it still decoded about four times faster than stock
 llama.cpp, at 0.55 to 0.72 tok/s. `hotset capture` finds
 the routing node by its name in llama.cpp's graph; `--dump-node-names`
