@@ -12,6 +12,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   budget was spent, which ran past `-n` and aborted with a full context.
   It now drafts nothing then and stops with a warning when the context is
   full.
+- `hotset-speculate -n N` decoded N + 1 tokens; it now decodes N, as
+  `hotset-generate` does. A model that fails to load ends it with an
+  error instead of a crash.
 - The KV cache estimate of hybrid models with MTP blocks, such as
   Qwen4-35B-A3B, now counts the MTP blocks, which keep a full KV cache
   in the draft context.
